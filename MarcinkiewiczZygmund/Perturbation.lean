@@ -36,17 +36,6 @@ variable {p : ℝ≥0∞} {Z : TriangularFamily}
 
 /-! ## Small perturbations of points of the circle -/
 
-/-- A point at distance at most `δ` of `z` is `z e^{it}` with `|t| ≤ π δ / 2`. -/
-private lemma exists_eq_mul_circleExp_of_norm_le {z w : Circle} {δ : ℝ}
-    (h : ‖(z : ℂ) - w‖ ≤ δ) : ∃ t : ℝ, |t| ≤ π / 2 * δ ∧ w = z * Circle.exp t := by
-  obtain ⟨t, ht, rfl⟩ := exists_eq_mul_circleExp w z
-  refine ⟨t, ?_, rfl⟩
-  have h1 : ‖(z : ℂ) - (z * Circle.exp t : Circle)‖ = ‖(Circle.exp t : ℂ) - 1‖ := by
-    rw [Circle.coe_mul, ← mul_one_sub, norm_mul, Circle.norm_coe, one_mul, norm_sub_rev]
-  have h2 := (abs_le_norm_circleExp_sub_one ht).trans (h1 ▸ h)
-  have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ π / 2)
-  rwa [← mul_assoc, show π / 2 * (2 / π) = 1 by field_simp, one_mul] at h3
-
 /-- The mean value inequality along an arc of the circle. -/
 private lemma exists_norm_eval_sub_le (q : ℂ[X]) (z : Circle) (t : ℝ) :
     ∃ u : ℝ, |u| ≤ |t| ∧ ‖q.eval ((z * Circle.exp t : Circle) : ℂ) - q.eval (z : ℂ)‖ ≤
@@ -322,7 +311,6 @@ private lemma exists_separated_subset {M : ℕ} (z : Fin (M + 1) → Circle) {δ
     ∃ (E : Finset (Fin (M + 1))) (σ : Fin (M + 1) → Fin (M + 1)), (∀ j, σ j ∈ E) ∧
       (∀ j, ‖(z j : ℂ) - z (σ j)‖ ≤ δ) ∧
       ∀ j ∈ E, ∀ k ∈ E, j ≠ k → δ ≤ ‖(z j : ℂ) - z k‖ := by
-  classical
   set S : Finset (Finset (Fin (M + 1))) := Finset.univ.filter fun E ↦
     ∀ j ∈ E, ∀ k ∈ E, j ≠ k → δ ≤ ‖(z j : ℂ) - z k‖ with hS
   have hne : S.Nonempty := ⟨∅, by simp [hS]⟩
@@ -377,11 +365,35 @@ private lemma card_near_le {ι : Type} [Finite ι] {z : ι → Circle} {n : ℕ}
           fun a b h ↦ Subtype.ext (Subtype.mk.inj h)
   exact (Nat.cast_le.2 hsub).trans (arcCard_two_div_le hn hA _)
 
-/-- A polynomial of degree at most `0` has the same value everywhere. -/
-private lemma norm_eval_rpow_eq_of_natDegree_le_zero {q : ℂ[X]} (hq : q.natDegree ≤ 0) (P : ℝ) :
-    ∃ c : ℝ, 0 ≤ c ∧ (∀ z : ℂ, ‖q.eval z‖ ^ P = c) ∧ circlePow P (q.eval ·) = 2 * π * c := by
-  rw [eq_C_of_natDegree_le_zero hq]
-  exact ⟨‖q.coeff 0‖ ^ P, by positivity, by simp, by simp [circlePow]⟩
+/-- The second inequality for the family with moved points, rewritten on the subfamily: each point
+of the subfamily is the image of at most `3 B` points. -/
+private lemma circlePow_le_of_fibres {P C' ε B : ℝ} (hC' : 0 < C') {n : ℕ} (hn : 1 ≤ n)
+    (hε : ε ≤ 1 / π) (Z Z' : TriangularFamily)
+    (e : (n : ℕ) → Fin (Z'.m n + 1) → Fin (Z.m n + 1))
+    (σ : (n : ℕ) → Fin (Z.m n + 1) → Fin (Z.m n + 1))
+    (hpt : ∀ n k, Z'.pt n k = Z.pt n (e n k)) (hσ : ∀ n j, ∃ k, e n k = σ n j)
+    (hnear : ∀ n j, ‖(Z.pt n j : ℂ) - Z.pt n (σ n j)‖ ≤ ε / n)
+    (hZB : ∀ x, (arcCard (Z.pt n) x (1 / n) : ℝ) ≤ B) (r : ℂ[X])
+    (hstar : circlePow P (r.eval ·) ≤
+      C' * ((∑ j, ‖r.eval (Z.pt n (σ n j) : ℂ)‖ ^ P) / (Z.m n + 1))) :
+    circlePow P (r.eval ·) ≤
+      C' * ((3 * B * ∑ k, ‖r.eval (Z'.pt n k : ℂ)‖ ^ P) / (Z.m n + 1)) := by
+  choose τ hτ using hσ n
+  have hfib : ∑ j, ‖r.eval (Z.pt n (σ n j) : ℂ)‖ ^ P ≤
+      3 * B * ∑ k, ‖r.eval (Z'.pt n k : ℂ)‖ ^ P := by
+    rw [← Finset.sum_fiberwise Finset.univ τ, Finset.mul_sum]
+    refine Finset.sum_le_sum fun k _ ↦ ?_
+    have h1 : ∀ j ∈ Finset.univ.filter (τ · = k),
+        ‖r.eval (Z.pt n (σ n j) : ℂ)‖ ^ P = ‖r.eval (Z'.pt n k : ℂ)‖ ^ P := by
+      intro j hj
+      rw [← hτ j, (Finset.mem_filter.1 hj).2, hpt]
+    rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul]
+    refine mul_le_mul_of_nonneg_right ?_ (by positivity)
+    refine card_near_le hn hε hZB (Z'.pt n k) _ fun j hj ↦ ?_
+    rw [hpt, ← (Finset.mem_filter.1 hj).2, hτ]
+    exact hnear n j
+  refine hstar.trans (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hfib ?_) hC'.le)
+  positivity
 
 /-- The case `p < ∞` of Theorem 11: the subfamily satisfies the two inequalities if it is separated
 and the family obtained by moving every point to a near point of the subfamily is
@@ -419,7 +431,13 @@ private lemma theorem11_fin {P : ℝ} (hP : 1 ≤ P) {C C' ε : ℝ} (hC : 0 < C
       discretePow Z' P n (q.eval ·) ≤ K * circlePow P (q.eval ·) by
     exact ⟨(inv_mul_le_iff₀ hK0).2 h.2, h.1⟩
   rcases Nat.eq_zero_or_pos n with rfl | hn
-  · obtain ⟨c, hc, hval, hcirc⟩ := norm_eval_rpow_eq_of_natDegree_le_zero hq P
+  · have hq0 : q.natDegree = 0 := Nat.le_zero.1 hq
+    set c := ‖q.coeff 0‖ ^ P
+    have hc : 0 ≤ c := by positivity
+    have hval (z : ℂ) : ‖q.eval z‖ ^ P = c := by
+      conv_lhs => rw [eq_C_of_natDegree_eq_zero hq0]
+      rw [eval_C]
+    have hcirc : circlePow P (q.eval ·) = 2 * π * c := circlePow_eval_of_natDegree_eq_zero P hq0
     have hD : discretePow Z' P 0 (q.eval ·) = c := by
       simp only [discretePow, hval, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
         nsmul_eq_mul, Nat.cast_add, Nat.cast_one]
@@ -444,26 +462,12 @@ private lemma theorem11_fin {P : ℝ} (hP : 1 ≤ P) {C C' ε : ℝ} (hC : 0 < C
     exact mul_le_mul_of_nonneg_left (by linarith) hCs.le
   -- the second inequality
   have hupper : ∀ r : ℂ[X], r.natDegree ≤ n →
-      circlePow P (r.eval ·) ≤ K₁ * discretePow Z' P n (r.eval ·) := by
-    intro r hr
-    set S := ∑ k, ‖r.eval (Z'.pt n k : ℂ)‖ ^ P with hS
-    choose τ hτ using hσ n
-    have hfib : ∑ j, ‖r.eval (Z.pt n (σ n j) : ℂ)‖ ^ P ≤ 3 * B * S := by
-      rw [← Finset.sum_fiberwise Finset.univ τ, hS, Finset.mul_sum]
-      refine Finset.sum_le_sum fun k _ ↦ ?_
-      have h1 : ∀ j ∈ Finset.univ.filter (τ · = k),
-          ‖r.eval (Z.pt n (σ n j) : ℂ)‖ ^ P = ‖r.eval (Z'.pt n k : ℂ)‖ ^ P := by
-        intro j hj
-        rw [← hτ j, (Finset.mem_filter.1 hj).2, hpt]
-      rw [Finset.sum_congr rfl h1, Finset.sum_const, nsmul_eq_mul]
-      refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-      refine card_near_le hn hε hZB (Z'.pt n k) _ fun j hj ↦ ?_
-      rw [hpt, ← (Finset.mem_filter.1 hj).2, hτ]
-      exact hnear n j
-    calc circlePow P (r.eval ·)
-        ≤ C' * ((3 * B * S) / (Z.m n + 1)) := (hstar n r hr).trans
-          (mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hfib hM.le) hC'.le)
-      _ = 3 * C' * C₁ * C * S / n := by rw [hB]; field_simp
+      circlePow P (r.eval ·) ≤ K₁ * discretePow Z' P n (r.eval ·) := fun r hr ↦ by
+    refine (circlePow_le_of_fibres hC' hn hε Z Z' e σ hpt hσ hnear hZB r (hstar n r hr)).trans ?_
+    set S := ∑ k, ‖r.eval (Z'.pt n k : ℂ)‖ ^ P
+    have : 0 ≤ S := Finset.sum_nonneg fun k _ ↦ by positivity
+    calc C' * ((3 * B * S) / (Z.m n + 1))
+        = 3 * C' * C₁ * C * S / n := by rw [hB]; field_simp
       _ ≤ K₁ * (S / (Z'.m n + 1)) := by
           rw [hK₁, mul_div_assoc', div_le_div_iff₀ hn0 hM']
           have h0 : 0 ≤ 3 * C' * C₁ * C * S := by positivity

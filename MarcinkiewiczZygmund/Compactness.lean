@@ -37,52 +37,24 @@ variable {Z : TriangularFamily}
 
 /-! ## The compactness argument -/
 
-/-- A polynomial of degree at most `N`, bounded by `1` on the unit circle, is bounded by
-`max 1 (|z| ^ N)`: the unit disc case. -/
-private theorem norm_eval_le_one_of_norm_le_one {q : ℂ[X]}
-    (hq : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ 1) {z : ℂ} (hz : ‖z‖ ≤ 1) : ‖q.eval z‖ ≤ 1 := by
-  refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := ball (0 : ℂ) 1) isBounded_ball
-    q.differentiable.diffContOnCl (fun w hw ↦ ?_) ?_
-  · rw [frontier_ball _ one_ne_zero] at hw
-    exact hq ⟨w, hw⟩
-  · rw [closure_ball _ one_ne_zero]
-    simpa using hz
-
-/-- Outside the unit disc, by reflection of the polynomial. -/
-private theorem norm_eval_le_pow_of_norm_le_one {q : ℂ[X]} {N : ℕ} (hN : q.natDegree ≤ N)
-    (hq : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ 1) {z : ℂ} (hz : 1 ≤ ‖z‖) :
-    ‖q.eval z‖ ≤ ‖z‖ ^ N := by
-  have hrefl : ∀ x : ℂ, x ≠ 0 → (q.reflect N).eval x = x ^ N * q.eval x⁻¹ := fun x hx ↦ by
-    have : Invertible x⁻¹ := invertibleOfNonzero (inv_ne_zero hx)
-    have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x⁻¹ N q hN
-    rw [invOf_eq_inv, inv_inv, eval₂_id, eval₂_id, inv_pow] at h
-    rw [← h]
-    field_simp
-  have hz0 : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz)
-  have hcirc : ∀ w : Circle, ‖(q.reflect N).eval (w : ℂ)‖ ≤ 1 := fun w ↦ by
-    rw [hrefl _ w.coe_ne_zero, norm_mul, norm_pow, Circle.norm_coe, one_pow, one_mul,
-      ← Circle.coe_inv]
-    exact hq _
-  have h := norm_eval_le_one_of_norm_le_one hcirc (z := z⁻¹)
-    (by rw [norm_inv]; exact inv_le_one_of_one_le₀ hz)
-  rwa [hrefl _ (inv_ne_zero hz0), inv_inv, norm_mul, norm_pow, norm_inv, inv_pow,
-    inv_mul_le_iff₀ (pow_pos (one_pos.trans_le hz) N), mul_one] at h
-
 /-- The polynomial `q`, read near the point `e^{iθ}` in the variable `w = n (t - θ) / 2π`, and
 multiplied by a phase. -/
 private def blowUp (q : ℂ[X]) (θ : ℝ) (n : ℕ) (w : ℂ) : ℂ :=
   q.eval (Circle.exp θ * Complex.exp (2 * π * w / n * Complex.I)) *
     Complex.exp (-(π * q.natDegree * w / n) * Complex.I)
 
+/-- The blown up polynomial is entire. -/
 private theorem differentiable_blowUp (q : ℂ[X]) (θ : ℝ) (n : ℕ) :
     Differentiable ℂ (blowUp q θ n) := by
   unfold blowUp
   refine (q.differentiable.comp ?_).mul ?_ <;> fun_prop
 
+/-- At `0` the blown up polynomial has the modulus of `q(e^{iθ})`. -/
 private theorem norm_blowUp_zero (q : ℂ[X]) (θ : ℝ) (n : ℕ) :
     ‖blowUp q θ n 0‖ = ‖q.eval (Circle.exp θ : ℂ)‖ := by
   simp [blowUp]
 
+/-- On the real line the blown up polynomial has the modulus of `q` on the circle. -/
 private theorem norm_blowUp_ofReal (q : ℂ[X]) (θ : ℝ) (n : ℕ) (x : ℝ) :
     ‖blowUp q θ n x‖ = ‖q.eval (Circle.exp (θ + 2 * π * x / n) : ℂ)‖ := by
   have h1 : (Circle.exp θ : ℂ) * Complex.exp (2 * π * x / n * Complex.I) =
@@ -96,6 +68,7 @@ private theorem norm_blowUp_ofReal (q : ℂ[X]) (θ : ℝ) (n : ℕ) (x : ℝ) :
     rfl
   rw [blowUp, h1, h2, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
 
+/-- The blown up polynomials have uniform exponential type. -/
 private theorem norm_blowUp_le {q : ℂ[X]} (hq : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ 1) (θ : ℝ)
     {n : ℕ} {κ : ℝ} (hκ : 0 ≤ κ) (hdeg : (q.natDegree : ℝ) ≤ κ * n) (w : ℂ) :
     ‖blowUp q θ n w‖ ≤ Real.exp (π * κ * |w.im|) := by
@@ -118,14 +91,14 @@ private theorem norm_blowUp_le {q : ℂ[X]} (hq : ∀ w : Circle, ‖q.eval (w :
     rw [blowUp, ← hzdef, ← hNdef, norm_mul, he]
     rcases le_total 0 w.im with him | him
     · have h1 : ‖q.eval z‖ ≤ 1 := by
-        refine norm_eval_le_one_of_norm_le_one hq ?_
+        refine norm_eval_le_of_forall_circle hq ?_
         rw [hz, Real.exp_le_one_iff, neg_nonpos]
         positivity
       refine (mul_le_of_le_one_left (Real.exp_nonneg _) h1).trans_eq ?_
       rw [abs_of_nonneg him]
       ring_nf
     · have h1 : ‖q.eval z‖ ≤ ‖z‖ ^ N := by
-        refine norm_eval_le_pow_of_norm_le_one le_rfl hq ?_
+        refine (norm_eval_le_mul_pow_of_forall_circle le_rfl hq ?_).trans_eq (one_mul _)
         rw [hz, Real.one_le_exp_iff, neg_nonneg]
         exact div_nonpos_of_nonpos_of_nonneg
           (mul_nonpos_of_nonneg_of_nonpos (by positivity) him) (Nat.cast_nonneg _)
@@ -133,16 +106,6 @@ private theorem norm_blowUp_le {q : ℂ[X]} (hq : ∀ w : Circle, ‖q.eval (w :
       rw [hz, ← Real.exp_natCast_mul, ← Real.exp_add, abs_of_nonpos him]
       ring_nf
   exact key.trans (by gcongr)
-
-/-- The points of a generation `n ≥ 1` of a separated family are different. -/
-private theorem injective_pt (hZ : Z.IsSeparated) {n : ℕ} (hn : 1 ≤ n) :
-    Function.Injective (Z.pt n) := by
-  obtain ⟨ε, hε, hsep⟩ := hZ
-  intro j k hjk
-  by_contra hne
-  have h := hsep n j k hne
-  rw [hjk, sub_self, norm_zero] at h
-  exact h.not_gt (div_pos hε (by exact_mod_cast hn))
 
 /-- One generation controls the polynomials of degree at most `n`. -/
 private theorem exists_generation_bound (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ Z.m n) (n : ℕ) :
@@ -154,7 +117,7 @@ private theorem exists_generation_bound (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ 
     rw [eq_C_of_natDegree_le_zero hq] at hle ⊢
     simp
   · obtain ⟨C, -, h⟩ :=
-      exists_forall_norm_eval_le_of_injective (injective_pt hZ hn) (hm n)
+      exists_forall_norm_eval_le_of_injective (hZ.injective_pt hn) (hm n)
     exact ⟨C, h⟩
 
 /-- A normalized counterexample: if the second inequality fails with the constant `C`, then there is
@@ -187,19 +150,12 @@ private theorem exists_normalized_of_not_revIneq {κ C : ℝ} (hC : 0 < C)
     refine le_trans (mul_le_mul_of_nonneg_left ?_ hC.le) (hz.le.trans (hmax z))
     exact le_ciSup (Finite.bddAbove_range fun j ↦ ‖q.eval (Z.pt n j : ℂ)‖) j
 
-/-- The compactness argument of Beurling. The conclusion is for degrees up to `κ n` with `κ > 1`. -/
-theorem exists_revIneq_of_forall_isUniquenessSet (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ Z.m n)
-    (h : ∀ Λ, Z.IsWeakLimit Λ → IsUniquenessSet {f | MemBernstein f} Λ) :
-    ∃ κ C : ℝ, 1 < κ ∧ 0 < C ∧ RevIneq Z ∞ κ C := by
-  by_contra hcon
-  have hbad : ∀ k : ℕ, ∃ (n : ℕ) (q : ℂ[X]) (θ : ℝ),
-      (q.natDegree : ℝ) ≤ (1 + 1 / (k + 1)) * n ∧
-      (∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ 1) ∧ ‖q.eval (Circle.exp θ : ℂ)‖ = 1 ∧
-      ∀ j, ‖q.eval (Z.pt n j : ℂ)‖ ≤ 1 / (k + 1) := fun k ↦
-    exists_normalized_of_not_revIneq (by positivity) fun hr ↦ hcon
-      ⟨1 + 1 / (k + 1), k + 1, lt_add_of_pos_right 1 (by positivity), by positivity, hr⟩
-  choose n q θ hdeg hq hone hsmall using hbad
-  -- The generations of the counterexamples tend to infinity.
+/-- The generations of the normalized counterexamples tend to infinity. -/
+private theorem tendsto_atTop_of_counterexamples (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ Z.m n)
+    (n : ℕ → ℕ) (q : ℕ → ℂ[X]) (θ : ℕ → ℝ)
+    (hdeg : ∀ k, ((q k).natDegree : ℝ) ≤ (1 + 1 / (k + 1)) * n k)
+    (hone : ∀ k, ‖(q k).eval (Circle.exp (θ k) : ℂ)‖ = 1)
+    (hsmall : ∀ k j, ‖(q k).eval (Z.pt (n k) j : ℂ)‖ ≤ 1 / (k + 1)) : Tendsto n atTop atTop := by
   have hne : ∀ N : ℕ, ∀ᶠ k in atTop, n k ≠ N := fun N ↦ by
     obtain ⟨C, hC⟩ := exists_generation_bound hZ hm N
     have hlim : Tendsto (fun k : ℕ ↦ C * (1 / ((k : ℝ) + 1))) atTop (𝓝 0) := by
@@ -226,10 +182,25 @@ theorem exists_revIneq_of_forall_isUniquenessSet (hZ : Z.IsSeparated) (hm : ∀ 
       by_contra! hC0
       linarith [mul_nonpos_of_nonpos_of_nonneg hC0.le hsup0]
     exact (h1.trans (mul_le_mul_of_nonneg_left hsup hC0)).not_gt hk
-  have htop : Tendsto n atTop atTop := tendsto_atTop.2 fun N ↦ by
-    have := (eventually_all_finset (Finset.range N)).2 fun i _ ↦ hne i
-    filter_upwards [this] with k hk
-    exact not_lt.1 fun hlt ↦ hk _ (Finset.mem_range.2 hlt) rfl
+  refine tendsto_atTop.2 fun N ↦ ?_
+  have := (eventually_all_finset (Finset.range N)).2 fun i _ ↦ hne i
+  filter_upwards [this] with k hk
+  exact not_lt.1 fun hlt ↦ hk _ (Finset.mem_range.2 hlt) rfl
+
+/-- The compactness argument of Beurling. The conclusion is for degrees up to `κ n` with `κ > 1`. -/
+theorem exists_revIneq_of_forall_isUniquenessSet (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ Z.m n)
+    (h : ∀ Λ, Z.IsWeakLimit Λ → IsUniquenessSet {f | MemBernstein f} Λ) :
+    ∃ κ C : ℝ, 1 < κ ∧ 0 < C ∧ RevIneq Z ∞ κ C := by
+  by_contra hcon
+  have hbad : ∀ k : ℕ, ∃ (n : ℕ) (q : ℂ[X]) (θ : ℝ),
+      (q.natDegree : ℝ) ≤ (1 + 1 / (k + 1)) * n ∧
+      (∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ 1) ∧ ‖q.eval (Circle.exp θ : ℂ)‖ = 1 ∧
+      ∀ j, ‖q.eval (Z.pt n j : ℂ)‖ ≤ 1 / (k + 1) := fun k ↦
+    exists_normalized_of_not_revIneq (by positivity) fun hr ↦ hcon
+      ⟨1 + 1 / (k + 1), k + 1, lt_add_of_pos_right 1 (by positivity), by positivity, hr⟩
+  choose n q θ hdeg hq hone hsmall using hbad
+  have htop : Tendsto n atTop atTop :=
+    tendsto_atTop_of_counterexamples hZ hm n q θ hdeg hone hsmall
   obtain ⟨φ₀, hφ₀, hnφ₀⟩ := strictMono_subseq_of_tendsto_atTop htop
   -- Montel.
   set F : ℕ → ℂ → ℂ := fun k ↦ blowUp (q (φ₀ k)) (θ (φ₀ k)) (n (φ₀ k)) with hF
@@ -370,7 +341,7 @@ private theorem exists_window_lift (hZ : Z.IsSeparated)
       field_simp
   choose s hs hsj using hJ
   have hinj : Function.Injective s := fun i j hij ↦ by
-    refine Subtype.ext (injective_pt hZ hn1 ?_)
+    refine Subtype.ext (hZ.injective_pt hn1 ?_)
     rw [← hsj, ← hsj, hij]
   have : Fintype J := Fintype.ofFinite J
   refine ⟨Finset.univ.map ⟨s, hinj⟩, ?_, ?_⟩

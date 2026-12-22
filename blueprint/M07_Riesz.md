@@ -15,3 +15,8 @@ For a real trigonometric polynomial `u=∑_{|k|≤N}c_kz^k`, `c_{-k}=\bar c_k`, 
 
 ## 3. `p>2`
 Let `p'=p/(p-1)∈(1,2)`, `g` continuous, `v=S_ng` (polynomial), `h=|v|^{p-2}v`, continuous. `∫|v|^p = ∫v\bar h = ∫(S_ng)\bar h = ∫g\overline{S_nh}` (both are `2π∑_{k=0}^nĝ(k)\overline{ĥ(k)}`) `≤ ‖g‖_p‖S_nh‖_{p'} ≤ C‖g‖_p‖h‖_{p'} = C‖g‖_p‖v‖_p^{p-1}`. If `‖v‖_p≠0`, divide. (Hölder: `MeasureTheory.integral_mul_le_Lp_mul_Lq_of_nonneg` / `intervalIntegral` version.)
+
+## Implementation notes
+* Step 2 does not split into real and imaginary trigonometric polynomials as written: `u = z^{-N}Q`, its analytic part is `Q /ₘ X^N`, expressed through two polynomials whose real parts are `Re u` and `-Im u` (`exists_re_eq`), and `S_n u` is a difference of two such parts (`partialSum_eq_sub`).
+* The limit `ε → 0` in step 1 uses the subadditivity of `t ↦ t^{p/2}`.
+* Public for M08: `eval_partialSum`, `coeff_partialSum`, `natDegree_partialSum_le`, `partialSum_eval_of_natDegree_le`, `integral_partialSum_mul_conj_comm`.

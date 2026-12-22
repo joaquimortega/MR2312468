@@ -5,8 +5,6 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
-public import MarcinkiewiczZygmund.Approximation
-public import MarcinkiewiczZygmund.Classical
 public import MarcinkiewiczZygmund.Compactness
 public import MarcinkiewiczZygmund.Density
 public import MarcinkiewiczZygmund.NoMinimal
@@ -38,62 +36,6 @@ namespace MZ
 
 variable {p : ℝ≥0∞} {Z : TriangularFamily}
 
-/-- `e^{2πik/N}` depends only on the class of `k` modulo `N`. -/
-private theorem circleExp_two_pi_mul_div_emod {N : ℕ} (hN : N ≠ 0) (k : ℤ) :
-    Circle.exp (2 * π * ((k % (N : ℤ) : ℤ) : ℝ) / N) = Circle.exp (2 * π * k / N) := by
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
-  rw [Circle.exp_eq_exp]
-  refine ⟨-(k / (N : ℤ)), ?_⟩
-  have h : (((k % (N : ℤ) : ℤ)) : ℝ) = k - N * ((k / (N : ℤ) : ℤ) : ℝ) := by
-    exact_mod_cast Int.emod_def k N
-  rw [h]
-  push_cast
-  field_simp
-  ring
-
-/-- Two different roots of unity of order `N` are at distance at least `4 / N`. -/
-private theorem four_div_le_norm_circleExp_sub {N : ℕ} (hN : 0 < N) {a b : ℤ}
-    (hab : ¬ (N : ℤ) ∣ a - b) :
-    4 / (N : ℝ) ≤ ‖(Circle.exp (2 * π * a / N) : ℂ) - Circle.exp (2 * π * b / N)‖ := by
-  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-  set d : ℤ := (a - b).bmod N with hd
-  have hd0 : d ≠ 0 := fun h ↦ hab (Int.dvd_of_bmod_eq_zero h)
-  have hd1 : (1 : ℝ) ≤ |(d : ℝ)| := by exact_mod_cast Int.one_le_abs hd0
-  have hd2 : 2 * |(d : ℝ)| ≤ N := by
-    have h1 := Int.le_bmod (x := a - b) hN
-    have h2 := Int.bmod_lt (x := a - b) hN
-    have h3 : 2 * |d| ≤ (N : ℤ) := by
-      rw [← hd] at h1 h2
-      rcases abs_cases d with h | h <;> omega
-    exact_mod_cast h3
-  obtain ⟨m, hm⟩ : (N : ℤ) ∣ a - b - d := Int.dvd_self_sub_bmod
-  set t : ℝ := 2 * π * d / N with ht
-  have hsplit : Circle.exp (2 * π * a / N) = Circle.exp (2 * π * b / N) * Circle.exp t := by
-    rw [← Circle.exp_add, Circle.exp_eq_exp]
-    refine ⟨m, ?_⟩
-    have h : (a : ℝ) - b - d = N * m := by exact_mod_cast hm
-    rw [ht]
-    field_simp
-    linear_combination h
-  have habs : |t| = 2 * π * |(d : ℝ)| / N := by
-    rw [ht, abs_div, abs_mul, abs_of_pos Real.two_pi_pos, abs_of_pos hN']
-  have htπ : |t| ≤ π := by
-    rw [habs, div_le_iff₀ hN']
-    nlinarith [Real.pi_pos]
-  have h1 := abs_le_norm_circleExp_sub_one htπ
-  have h2 : ‖(Circle.exp (2 * π * a / N) : ℂ) - Circle.exp (2 * π * b / N)‖
-      = ‖(Circle.exp t : ℂ) - 1‖ := by
-    rw [hsplit, Circle.coe_mul, ← mul_sub_one, norm_mul, Circle.norm_coe, one_mul]
-  have h3 : 2 / π * |t| = 4 * |(d : ℝ)| / N := by
-    rw [habs]
-    field_simp
-    ring
-  rw [h2]
-  refine le_trans ?_ h1
-  rw [h3]
-  gcongr
-  linarith
-
 /-- The roots of unity of order `M n + 1`, with `M n ≤ C n`, are separated. -/
 private theorem isSeparated_rootsFamily {M : ℕ → ℕ} {C : ℝ}
     (hMC : ∀ n : ℕ, 1 ≤ n → (M n : ℝ) ≤ C * n) : (rootsFamily M).IsSeparated := by
@@ -117,82 +59,6 @@ private theorem isSeparated_rootsFamily {M : ℕ → ℕ} {C : ℝ}
   refine le_trans ?_ h'
   rw [div_div]
   exact div_le_div_of_nonneg_left (by norm_num) (by positivity) hN
-
-/-- An open arc of length `L ≤ 2π` contains at least `N L / 2π - 1` roots of unity of order `N`. -/
-private theorem le_arcCount_rootsFamily (M : ℕ → ℕ) (n : ℕ) (x : ℝ) {L : ℝ}
-    (hL : L ≤ 2 * π) :
-    (M n + 1 : ℝ) * L / (2 * π) - 1 ≤ (rootsFamily M).arcCount n x L := by
-  set N : ℕ := M n + 1 with hNdef
-  have hN : (0 : ℝ) < N := by positivity
-  have hN0 : N ≠ 0 := Nat.succ_ne_zero _
-  have hNz : (0 : ℤ) < N := by positivity
-  set u : ℝ := x * N / (2 * π) with hu
-  set v : ℝ := (x + L) * N / (2 * π) with hv
-  have hvu : v - u = N * L / (2 * π) := by
-    rw [hu, hv]
-    ring
-  have hvuN : v - u ≤ N := by
-    rw [hvu, div_le_iff₀ Real.two_pi_pos]
-    exact mul_le_mul_of_nonneg_left hL hN.le
-  set s : Finset ℤ := Finset.Ioo ⌊u⌋ ⌈v⌉ with hs
-  have hmem : ∀ k ∈ s, u < k ∧ (k : ℝ) < v := fun k hk ↦ by
-    rw [hs, Finset.mem_Ioo] at hk
-    exact ⟨Int.floor_lt.1 hk.1, Int.lt_ceil.1 hk.2⟩
-  have hcard : v - u - 1 ≤ (s.card : ℝ) := by
-    have h1 : ⌈v⌉ - ⌊u⌋ - 1 ≤ (s.card : ℤ) := by
-      rw [hs, Int.card_Ioo]
-      exact Int.self_le_toNat _
-    have h2 : (⌈v⌉ : ℝ) - ⌊u⌋ - 1 ≤ (s.card : ℝ) := by exact_mod_cast h1
-    linarith [Int.le_ceil v, Int.floor_le u]
-  have hidx : ∀ k : ℤ, (k % (N : ℤ)).toNat < M n + 1 := fun k ↦ by
-    have h1 := Int.emod_lt_of_pos k hNz
-    have h2 := Int.emod_nonneg k hNz.ne'
-    omega
-  have hpt : ∀ k : ℤ, ∀ t : ℝ, t = 2 * π * k / N →
-      Circle.exp t = (rootsFamily M).pt n ⟨(k % (N : ℤ)).toNat, hidx k⟩ := fun k t ht ↦ by
-    have h3 : (((k % (N : ℤ)).toNat : ℕ) : ℝ) = ((k % (N : ℤ) : ℤ) : ℝ) := by
-      exact_mod_cast Int.toNat_of_nonneg (Int.emod_nonneg k hNz.ne')
-    have h4 : ((M n : ℝ) + 1) = N := by simp [hNdef]
-    simp only [rootsFamily, h3, h4, ht]
-    exact (circleExp_two_pi_mul_div_emod hN0 k).symm
-  have harc : ∀ k ∈ s, 2 * π * (k : ℝ) / N ∈ Ioo x (x + L) := fun k hk ↦ by
-    obtain ⟨h1, h2⟩ := hmem k hk
-    rw [hu, div_lt_iff₀ Real.two_pi_pos] at h1
-    rw [hv, lt_div_iff₀ Real.two_pi_pos] at h2
-    constructor
-    · rw [lt_div_iff₀ hN]
-      linarith
-    · rw [div_lt_iff₀ hN]
-      linarith
-  let g : s → {j : Fin ((rootsFamily M).m n + 1) //
-      ∃ t ∈ Ioo x (x + L), Circle.exp t = (rootsFamily M).pt n j} :=
-    fun k ↦ ⟨⟨((k : ℤ) % (N : ℤ)).toNat, hidx k⟩, _, harc k k.property, hpt k _ rfl⟩
-  have hg : Function.Injective g := by
-    intro k l hkl
-    have h1 : ((k : ℤ) % (N : ℤ)).toNat = ((l : ℤ) % (N : ℤ)).toNat :=
-      congrArg (fun w ↦ (w.val : ℕ)) hkl
-    have h2 : (k : ℤ) % (N : ℤ) = (l : ℤ) % (N : ℤ) := by
-      have h3 := Int.emod_nonneg (k : ℤ) hNz.ne'
-      have h4 := Int.emod_nonneg (l : ℤ) hNz.ne'
-      omega
-    obtain ⟨hk1, hk2⟩ := hmem k k.property
-    obtain ⟨hl1, hl2⟩ := hmem l l.property
-    have h5 : |(l : ℤ) - (k : ℤ)| < (N : ℤ) := by
-      have h6 : |((l : ℤ) : ℝ) - ((k : ℤ) : ℝ)| < N := by
-        rw [abs_lt]
-        constructor <;> linarith
-      exact_mod_cast h6
-    have h7 := Int.eq_zero_of_abs_lt_dvd (Int.ModEq.dvd h2) h5
-    exact Subtype.ext (by omega)
-  have hle := Nat.card_le_card_of_injective g hg
-  rw [Nat.card_eq_finsetCard] at hle
-  have hle' : (s.card : ℝ) ≤ (rootsFamily M).arcCount n x L := by exact_mod_cast hle
-  have hfin : (M n + 1 : ℝ) * L / (2 * π) = v - u := by
-    rw [hvu, hNdef]
-    push_cast
-    ring
-  rw [hfin]
-  exact hcard.trans hle'
 
 /-- The roots of unity of order `M n + 1`, with `M n ≥ (1 + ε) n`, have lower density at least
 `(1 + ε) / 2π`. -/

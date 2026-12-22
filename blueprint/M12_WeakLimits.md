@@ -11,3 +11,6 @@ Depends on: M01.
 * If the first property fails, there are infinitely many `k` and `x_k∈S_k`, `|x_k|≤A`, with no point of `Λ` within `ε`. A subsequence `x_k→x`; `d(x) ≤ |d(x)-d_k(x)|+|x-x_k|+d_k(x_k) → 0`, so `x∈Λ`, a contradiction.
 ## `exists_lift_separated`
 `x,y∈Λ(n)`, `x≠y`, with indices `j`, `k`. If `j=k`: `e(2πx/n)=e(2πy/n)`, so `x-y∈nℤ`, `|x-y|≥n≥1`. If `j≠k`: `ε/n ≤ |z_j-z_k| ≤ 2π|x-y|/n`. `δ=min(1,ε/2π)`.
+
+## Implementation notes
+* In `exists_subseq_weaklyConverges` the truncated distance is `min 1 (infEDist x (S k))`, so that the empty set is at distance `1`; the limit is extracted at the rationals and extended by the Lipschitz bound.

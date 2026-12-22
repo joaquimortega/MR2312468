@@ -22,3 +22,7 @@ Let `φ`, `τ` be the data of the weak limit, `S_k=Λ(φ(k))-τ_k`.
 ## `IsMZ.isUniquenessSet_of_isWeakLimit`
 **Λ is relatively dense**: there is `ρ₀` such that every interval `[x₀-ρ₀,x₀+ρ₀]` meets `Λ`. Take `h(w)=σ(w-x₀)`, `h(x₀)=1`: `1 ≤ C sup_Λ|h| ≤ CC'/(1+ρ₀²)` if `Λ` misses the interval. So `∑_{λ∈Λ}1/|x-λ| = ∞`: for finite subsets the sum is arbitrarily large (choose `λ_i∈Λ∩[4iρ₀,4iρ₀+2ρ₀]`, `i≥0`; these intervals are disjoint, so the `λ_i` are different, and `|x-λ_i| ≤ |x|+(4i+2)ρ₀`; harmonic series).
 **Conclusion.** Let `f` be of the Bernstein class, `f=0` on `Λ`, `|f|≤M` on `ℝ`. `|f'(λ)| ≤ Me^π` for real `λ` (Cauchy's estimate on `|z-λ|=1`). Let `x∈ℝ∖Λ` and `F⊂Λ` finite. `h(w)=∑_{λ∈F}c_λf(w)/(w-λ)`, `c_λ=sgn(x-λ)`, with the removable singularities filled (`dslope f λ`). `h` is entire, of type `π` (`‖dslope f λ w‖ ≤ Me^π e^{π|Im w|}` for all `w`: if `|w-λ|≥1` it is at most `|f(w)|`; if `|w-λ|<1`, the maximum principle on the disc, `Complex.norm_le_of_forall_mem_frontier_norm_le`; then `memBernstein_of_norm_le`), and `(1+|x|)|h(x)|` is bounded. On `Λ`: `h(μ)=c_μf'(μ)` for `μ∈F` and `h(μ)=0` for `μ∈Λ∖F`. So `|h| ≤ Me^π` on `Λ` and `|f(x)|∑_{λ∈F}1/|x-λ| = |h(x)| ≤ CMe^π`. As `F` is arbitrary, `f(x)=0`. So `f=0` on `ℝ`, and `f=0`.
+
+## Implementation notes
+* The uniform convergence of the regularizations `h((1-η)t)·fejer(ηt)` is `eventually_norm_regularized_sub_le`.
+* The difference quotients are `dslope` (`differentiable_dslope`), and `sin w / w` is `dslope sin 0`.

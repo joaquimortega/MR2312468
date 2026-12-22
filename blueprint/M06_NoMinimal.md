@@ -18,3 +18,7 @@ Let `K(z)=∑_{|k|≤n}(1-|k|/(n+1))z^k = |∑_{k=0}^nz^k|²/(n+1) ≥ 0` (Fejé
 `∫₀^{2π}|Q[K_θ](e^{iφ})|dφ ≤ (C/(n+1))∑_jK(e^{iθ}z_{n,j})`, and integrating in `θ`, `∫∫|Q[K_θ](e^{iφ})|dφdθ ≤ 2πC`.
 By the averaging lemma, `S(z)=∑_{k=0}^n(1-k/(n+1))z^k` satisfies `∫|S(e^{iφ})|dφ ≤ (2π)⁻¹∫∫|Q[K_θ](e^{i(φ-θ)})|dφdθ ≤ C` (rotation invariance in `φ`, Fubini for continuous functions).
 On the other hand `|∫S\bar g dφ| = 2π∑_{k=1}^n(1-k/(n+1))/k = 2π(H_n - n/(n+1)) ≥ 2π(H_n-1)`, and it is `≤ G∫|S| ≤ GC`. Contradiction for `n` large.
+
+## Implementation notes
+* The average over the rotations is `integral_eval_interp`; the limit of the paper and the separation are not used (N-06, N-29).
+* `theorem5` is split into `integral_norm_fejerPart_le` (the analytic parts of the Fejér kernels are bounded in `L¹`), `integral_fejerPart_mul_laurent_inv` and `sum_fejerCoeff_mul_inv` (the pairing with the bounded function `∑_{1≤|k|≤n}z^k/k` is a harmonic number minus a bounded term).

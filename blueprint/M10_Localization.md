@@ -15,3 +15,7 @@ Localizer: for `σ>0` and `n`, let `a` be the polynomial of `exists_localizer` w
 
 ## `lemma14`
 `IsMZ p 𝒵 ⟹ Rev(p,1) ⟹ Rev(s,(1+δ/2)/(1+δ))`. With `N=⌊n(1+δ)⌋`, `N ≥ n(1+δ)-1`; if `deg q ≤ n` we need `n ≤ N(1+δ/2)/(1+δ)`, which holds for `n ≥ n₀(δ)`. For `n<n₀` use finitely many constants: `N ≥ n`, and `𝒵(N)` controls degree `N ≥ n` by `IsMZ p 𝒵` itself: for each `n` there is a constant for the exponent `s`, since a polynomial of degree `≤n` vanishing on `𝒵(N)` is zero (`exists_forall_norm_eval_le_of_injective`, points of separated families are different for `N≥1`, `n ≤ N ≤ m_N`). `𝒵'` is separated: `|z_j-z_k| ≥ ε/N ≥ (ε/(1+δ))/n` for `n≥1`; for `n=0` no condition. Then apply `isMZ_iff` to `𝒵'` (`n ≤ N ≤ m_N`). A way to treat the small `n` once: private lemma "if `𝒵'` is separated with `n ≤ m'_n`, and the inequality of `RevIneq 𝒵' s 1 C` holds for `n≥n₀`, then it holds for all `n` with another constant". Treat `n=0` separately: `𝒵(0)` can have repeated points, but `q` is a constant and `circlePow s q=2π|c|^s`.
+
+## Implementation notes
+* In `lemma14` the small degrees are treated one at a time (`exists_bound_of_degree_le`), and the finitely many constants are added.
+* From `L^p` to `L^∞` Nikolskii's inequality is applied with the degree of the product polynomial.

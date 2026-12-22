@@ -22,7 +22,7 @@ and `card_mul_le_of_forall_orthogonal` gives the count.
 
 * The roots of unity have order `d + 1`, the dimension of the space (the paper takes order `n` in
   the space of dimension `n + 1`); only then are the kernels orthogonal.
-* The lattice points are counted in a half-open interval, so that no two of them are congruent.
+* The roots of unity in an arc are counted by `le_arcCount_rootsFamily`.
 -/
 
 @[expose] public noncomputable section
@@ -68,15 +68,18 @@ private def coeffPoly {d : ℕ} (g : EuclideanSpace ℂ (Fin (d + 1))) : ℂ[X] 
 private def kernelVec (d : ℕ) (w : Circle) : EuclideanSpace ℂ (Fin (d + 1)) :=
   WithLp.toLp 2 fun k ↦ (starRingEnd ℂ) (w : ℂ) ^ (k : ℕ)
 
+/-- `coeffPoly g` has degree at most `d`. -/
 private theorem natDegree_coeffPoly_le {d : ℕ} (g : EuclideanSpace ℂ (Fin (d + 1))) :
     (coeffPoly g).natDegree ≤ d :=
   natDegree_sum_le_of_forall_le _ _ fun k _ ↦
     (natDegree_C_mul_X_pow_le _ _).trans (Nat.lt_succ_iff.1 k.isLt)
 
+/-- The value of `coeffPoly g`. -/
 private theorem eval_coeffPoly {d : ℕ} (g : EuclideanSpace ℂ (Fin (d + 1))) (z : ℂ) :
     (coeffPoly g).eval z = ∑ k : Fin (d + 1), g k * z ^ (k : ℕ) := by
   simp [coeffPoly, eval_finsetSum]
 
+/-- The reproducing property of the kernel. -/
 private theorem inner_kernelVec {d : ℕ} (w : Circle) (g : EuclideanSpace ℂ (Fin (d + 1))) :
     ⟪kernelVec d w, g⟫_ℂ = (coeffPoly g).eval (w : ℂ) := by
   simp [eval_coeffPoly, kernelVec, PiLp.inner_apply]
@@ -84,44 +87,14 @@ private theorem inner_kernelVec {d : ℕ} (w : Circle) (g : EuclideanSpace ℂ (
 /-- Parseval's identity for the polynomials. -/
 private theorem circlePow_two_coeffPoly {d : ℕ} (g : EuclideanSpace ℂ (Fin (d + 1))) :
     circlePow 2 ((coeffPoly g).eval ·) = 2 * π * ‖g‖ ^ 2 := by
-  have hpt : ∀ θ : ℝ, ((‖(coeffPoly g).eval (Circle.exp θ : ℂ)‖ ^ (2 : ℝ) : ℝ) : ℂ) =
-      ∑ k : Fin (d + 1), ∑ l : Fin (d + 1),
-        g k * (starRingEnd ℂ) (g l) * (Circle.exp θ : ℂ) ^ ((k : ℤ) - l) := by
-    intro θ
-    rw [Real.rpow_two, Complex.ofReal_pow, ← Complex.mul_conj', eval_coeffPoly, map_sum,
-      Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [map_mul, map_pow, ← Circle.coe_inv_eq_conj, Circle.coe_inv,
-      zpow_sub₀ (Circle.coe_ne_zero _), zpow_natCast, zpow_natCast, inv_pow]
-    ring
-  have hcont : ∀ m : ℤ, Continuous fun θ : ℝ ↦ (Circle.exp θ : ℂ) ^ m := fun m ↦
-    (continuous_subtypeVal.comp Circle.exp.continuous).zpow₀ m
-      fun θ ↦ Or.inl (Circle.coe_ne_zero _)
-  apply Complex.ofReal_injective
-  rw [circlePow, ← intervalIntegral.integral_ofReal]
-  simp_rw [hpt]
-  rw [intervalIntegral.integral_finsetSum fun k _ ↦
-    (continuous_finsetSum _ fun l _ ↦ (hcont _).const_mul _).intervalIntegrable _ _]
-  have hk : ∀ k : Fin (d + 1), (∫ θ in (0 : ℝ)..2 * π, ∑ l : Fin (d + 1),
-      g k * (starRingEnd ℂ) (g l) * (Circle.exp θ : ℂ) ^ ((k : ℤ) - l)) =
-      (2 * π : ℂ) * (‖g k‖ : ℂ) ^ 2 := by
-    intro k
-    rw [intervalIntegral.integral_finsetSum fun l _ ↦
-      ((hcont _).const_mul _).intervalIntegrable _ _]
-    simp_rw [intervalIntegral.integral_const_mul, integral_circleExp_zpow, sub_eq_zero,
-      Nat.cast_inj, Fin.val_inj]
-    rw [Finset.sum_eq_single k]
-    · rw [ite_eq_left rfl, Complex.mul_conj']
-      push_cast
-      ring
-    · intro l _ hl
-      rw [ite_eq_right hl.symm, Complex.ofReal_zero, mul_zero]
-    · simp
-  simp_rw [hk]
-  rw [← Finset.mul_sum, EuclideanSpace.norm_sq_eq]
-  push_cast
-  rfl
+  have hcoeff (k : Fin (d + 1)) : (coeffPoly g).coeff k = g k := by
+    simp only [coeffPoly, finsetSum_coeff, coeff_C_mul_X_pow, Fin.val_inj, Finset.sum_ite_eq,
+      Finset.mem_univ, ite_true]
+  rw [circlePow_two_eval (Nat.lt_succ_of_le (natDegree_coeffPoly_le g)),
+    ← Fin.sum_univ_eq_sum_range fun k ↦ ‖(coeffPoly g).coeff k‖ ^ 2, EuclideanSpace.norm_sq_eq]
+  simp only [hcoeff]
 
+/-- The inner product of two kernels is a geometric sum. -/
 private theorem inner_kernelVec_kernelVec (d : ℕ) (v w : Circle) :
     ⟪kernelVec d v, kernelVec d w⟫_ℂ =
       ∑ k ∈ Finset.range (d + 1), ((v : ℂ) * (starRingEnd ℂ) (w : ℂ)) ^ k := by
@@ -130,44 +103,28 @@ private theorem inner_kernelVec_kernelVec (d : ℕ) (v w : Circle) :
   rw [mul_pow, mul_comm]
   rfl
 
-/-- The roots of unity of order `d + 1`. -/
-private def lattice (d l : ℕ) : Circle := Circle.exp (2 * π * l / (d + 1))
-
-private theorem orthonormal_lattice (d : ℕ) :
+/-- The normalized kernels at the roots of unity of order `d + 1` are orthonormal. -/
+private theorem orthonormal_kernelVec_unityRoot (d : ℕ) :
     Orthonormal ℂ fun l : Fin (d + 1) ↦
-      (((√(d + 1))⁻¹ : ℝ) : ℂ) • kernelVec d (lattice d l) := by
+      (((√(d + 1))⁻¹ : ℝ) : ℂ) • kernelVec d (unityRoot d l) := by
   have hd : (0 : ℝ) < d + 1 := by positivity
   have hsq : (√(d + 1 : ℝ))⁻¹ * (√(d + 1))⁻¹ = (d + 1 : ℝ)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt hd.le]
-  set ζ : ℂ := Complex.exp (2 * π * Complex.I / (d + 1 : ℕ)) with hζ
-  have hprim : IsPrimitiveRoot ζ (d + 1) := Complex.isPrimitiveRoot_exp _ d.succ_ne_zero
-  have hlat : ∀ l : ℕ, (lattice d l : ℂ) = ζ ^ l := by
-    intro l
-    rw [lattice, Circle.coe_exp, hζ, ← Complex.exp_natCast_mul]
-    congr 1
-    push_cast
-    ring
+  have horth (l m : Fin (d + 1)) : ⟪kernelVec d (unityRoot d l), kernelVec d (unityRoot d m)⟫_ℂ =
+      if l = m then (d + 1 : ℂ) else 0 := by
+    have h := sum_unityRoot_pow_mul_conj (Nat.lt_succ_iff.1 l.isLt) (Nat.lt_succ_iff.1 m.isLt)
+    simp only [Fin.val_inj] at h
+    rw [inner_kernelVec_kernelVec, ← h, ← Fin.sum_univ_eq_sum_range]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [mul_pow, ← map_pow, coe_unityRoot_pow_comm d l, coe_unityRoot_pow_comm d m]
   rw [orthonormal_iff_ite]
   intro l m
   rw [inner_smul_left, inner_smul_right, Complex.conj_ofReal, ← mul_assoc, ← Complex.ofReal_mul,
-    hsq, inner_kernelVec_kernelVec]
-  set r : ℂ := (lattice d l : ℂ) * (starRingEnd ℂ) (lattice d m : ℂ) with hr
-  have hr' : r = (lattice d l : ℂ) / lattice d m := by
-    rw [hr, ← Circle.coe_inv_eq_conj, Circle.coe_inv, div_eq_mul_inv]
-  split_ifs with h
-  · subst h
-    have : r = 1 := by rw [hr', div_self (Circle.coe_ne_zero _)]
-    simp only [this, one_pow, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
-    push_cast
+    hsq, horth]
+  split_ifs
+  · push_cast
     exact inv_mul_cancel₀ (by exact_mod_cast d.succ_ne_zero)
-  · have h1 : r ≠ 1 := by
-      rw [hr', Ne, div_eq_one_iff_eq (Circle.coe_ne_zero _), hlat, hlat]
-      exact fun he ↦ h (Fin.ext (hprim.pow_inj l.isLt m.isLt he))
-    have h2 : r ^ (d + 1) = 1 := by
-      have : ∀ l : ℕ, (ζ ^ l) ^ (d + 1) = 1 := fun l ↦ by
-        rw [← pow_mul, mul_comm, pow_mul, hprim.pow_eq_one, one_pow]
-      rw [hr', div_pow, hlat, hlat, this, this, div_one]
-    rw [geom_sum_eq h1, h2, sub_self, zero_div, mul_zero]
+  · rw [mul_zero]
 
 /-- The kernel is small away from the diagonal. -/
 private theorem norm_inner_kernelVec_le (d : ℕ) (w : Circle) {θ : ℝ} (hθ : |θ| ≤ π)
@@ -192,6 +149,7 @@ private theorem norm_inner_kernelVec_le (d : ℕ) (w : Circle) {θ : ℝ} (hθ :
 
 /-! ## The dual frame -/
 
+/-- A finite frame with lower bound `c` has a dual frame with upper bound `c⁻¹`. -/
 private theorem exists_dualFrame {H ι : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H]
     [FiniteDimensional ℂ H] [Fintype ι] {k : ι → H} {c : ℝ} (hc : 0 < c)
     (h : ∀ g : H, c * ‖g‖ ^ 2 ≤ ∑ i, ‖⟪k i, g⟫_ℂ‖ ^ 2) :
@@ -252,6 +210,7 @@ private theorem exists_dualFrame {H ι : Type*} [NormedAddCommGroup H] [InnerPro
 
 /-! ## The tail sum -/
 
+/-- The sum of `(ρ + i δ)⁻²` over `i < N`, uniformly in `N`. -/
 private theorem sum_range_inv_sq_le {ρ δ : ℝ} (hρ : 0 < ρ) (hδ : 0 < δ) (N : ℕ) :
     ∑ i ∈ Finset.range N, ((ρ + i * δ) ^ 2)⁻¹ ≤ (ρ ^ 2)⁻¹ + (ρ * δ)⁻¹ := by
   have key : ∀ N : ℕ, ∑ i ∈ Finset.range (N + 1), ((ρ + i * δ) ^ 2)⁻¹ ≤
@@ -286,11 +245,11 @@ private theorem sum_range_inv_sq_le {ρ δ : ℝ} (hρ : 0 < ρ) (hδ : 0 < δ) 
     rw [mul_sub, mul_inv, mul_comm ρ⁻¹]
     linarith
 
+/-- The sum of `θ⁻²` over `δ`-separated numbers `θ ≥ ρ`. -/
 private theorem sum_inv_sq_le_of_nonneg {ι : Type*} {s : Finset ι} {θ : ι → ℝ} {ρ δ : ℝ}
     (hρ : 0 < ρ) (hδ : 0 < δ) (h1 : ∀ j ∈ s, ρ ≤ θ j)
     (h2 : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ ≤ |θ j - θ k|) :
     ∑ j ∈ s, (θ j ^ 2)⁻¹ ≤ (ρ ^ 2)⁻¹ + (ρ * δ)⁻¹ := by
-  classical
   set f : ι → ℕ := fun j ↦ ⌊(θ j - ρ) / δ⌋₊ with hf
   have hlow : ∀ j ∈ s, ρ + f j * δ ≤ θ j := by
     intro j hj
@@ -326,11 +285,11 @@ private theorem sum_inv_sq_le_of_nonneg {ι : Type*} {s : Finset ι} {θ : ι �
         exact Finset.mem_range.2 (Nat.lt_succ_of_le (Finset.le_sup (f := id) hi))
     _ ≤ _ := sum_range_inv_sq_le hρ hδ _
 
+/-- The sum of `θ⁻²` over `δ`-separated numbers with `|θ| ≥ ρ`. -/
 private theorem sum_inv_sq_le {ι : Type*} {s : Finset ι} {θ : ι → ℝ} {ρ δ : ℝ}
     (hρ : 0 < ρ) (hδ : 0 < δ) (h1 : ∀ j ∈ s, ρ ≤ |θ j|)
     (h2 : ∀ j ∈ s, ∀ k ∈ s, j ≠ k → δ ≤ |θ j - θ k|) :
     ∑ j ∈ s, (θ j ^ 2)⁻¹ ≤ 2 * ((ρ ^ 2)⁻¹ + (ρ * δ)⁻¹) := by
-  classical
   rw [← Finset.sum_filter_add_sum_filter_not s (fun j ↦ 0 ≤ θ j), two_mul]
   refine add_le_add (sum_inv_sq_le_of_nonneg hρ hδ (fun j hj ↦ ?_) fun j hj k hk ↦ ?_) ?_
   · rw [Finset.mem_filter] at hj
@@ -360,7 +319,6 @@ private theorem norm_sq_eval_le_of_orthogonal {d M : ℕ} {z : Fin (M + 1) → C
     {g : EuclideanSpace ℂ (Fin (d + 1))} (hg : ‖g‖ ≤ 1) (horth : ∀ j ∈ S, ⟪e j, g⟫_ℂ = 0) :
     ‖⟪kernelVec d (Circle.exp t), g⟫_ℂ‖ ^ 2 ≤
       π ^ 2 * (2 * ((ρ ^ 2)⁻¹ + (ρ * δ)⁻¹)) * c⁻¹ := by
-  classical
   set w := Circle.exp t with hw
   choose θ hθπ hθ using fun j ↦ exists_eq_mul_circleExp (z j) w
   have hfar : ∀ j ∈ Sᶜ, ρ ≤ |θ j| := by
@@ -411,69 +369,17 @@ private theorem norm_sq_eval_le_of_orthogonal {d M : ℕ} {z : Fin (M + 1) → C
   exact hcs.trans (mul_le_mul hA hB (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _) (by positivity))
 
 /-- The number of roots of unity of order `d + 1` in an arc. -/
-private theorem exists_lattice_finset (d : ℕ) (a : ℝ) {l : ℝ} (hl : l ≤ 2 * π) :
+private theorem exists_unityRoot_finset (d : ℕ) (a : ℝ) {l : ℝ} (hl : l ≤ 2 * π) :
     ∃ J : Finset (Fin (d + 1)), (d + 1) * l / (2 * π) - 1 ≤ (J.card : ℝ) ∧
-      ∀ i ∈ J, ∃ t ∈ Icc a (a + l), Circle.exp t = lattice d i := by
+      ∀ i ∈ J, ∃ t ∈ Icc a (a + l), Circle.exp t = unityRoot d i := by
   classical
   refine ⟨Finset.univ.filter fun i : Fin (d + 1) ↦
-    ∃ t ∈ Icc a (a + l), Circle.exp t = lattice d i, ?_, fun i hi ↦ (Finset.mem_filter.1 hi).2⟩
-  set h : ℝ := 2 * π / (d + 1) with hh
-  have h0 : 0 < h := by positivity
-  set I := Finset.Ico ⌈a / h⌉ ⌈(a + l) / h⌉ with hI
-  have hmem : ∀ m ∈ I, h * m ∈ Ico a (a + l) := by
-    intro m hm
-    rw [hI, Finset.mem_Ico, Int.ceil_le, Int.lt_ceil, div_le_iff₀ h0, lt_div_iff₀ h0] at hm
-    rw [mul_comm]
-    exact hm
-  have hd : (0 : ℤ) < (d : ℤ) + 1 := by positivity
-  let f : ℤ → Fin (d + 1) := fun m ↦ ⟨(m % ((d : ℤ) + 1)).toNat, by
-    have h1 := Int.emod_nonneg m hd.ne'
-    have h2 := Int.emod_lt_of_pos m hd
-    omega⟩
-  have hf : ∀ m, ((f m : ℕ) : ℤ) = m % ((d : ℤ) + 1) := fun m ↦
-    Int.toNat_of_nonneg (Int.emod_nonneg m hd.ne')
-  have hmaps : ∀ m ∈ I, f m ∈ Finset.univ.filter fun i : Fin (d + 1) ↦
-      ∃ t ∈ Icc a (a + l), Circle.exp t = lattice d i := by
-    intro m hm
-    rw [Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, h * m, Ico_subset_Icc_self (hmem m hm), ?_⟩
-    rw [lattice, Circle.exp_eq_exp]
-    refine ⟨m / ((d : ℤ) + 1), ?_⟩
-    have h1 : (m : ℝ) = ((f m : ℕ) : ℝ) + ((d : ℝ) + 1) * (m / ((d : ℤ) + 1) : ℤ) := by
-      have := Int.emod_add_mul_ediv m ((d : ℤ) + 1)
-      rw [← hf] at this
-      exact_mod_cast this.symm
-    conv_lhs => rw [h1]
-    rw [hh]
-    field_simp
-  have hinj : Set.InjOn f I := by
-    intro m hm m' hm' he
-    have h1 : m % ((d : ℤ) + 1) = m' % ((d : ℤ) + 1) := by rw [← hf, ← hf, he]
-    have h2 : |m' - m| < (d : ℤ) + 1 := by
-      have a1 := hmem m hm
-      have a2 := hmem m' hm'
-      have h3 : h * ((d : ℝ) + 1) = 2 * π := by rw [hh]; field_simp
-      have h4 : |h * (m' : ℝ) - h * m| < h * ((d : ℝ) + 1) := by
-        rw [h3, abs_sub_lt_iff]
-        constructor <;> linarith [a1.1, a1.2, a2.1, a2.2]
-      rw [← mul_sub, abs_mul, abs_of_pos h0] at h4
-      exact_mod_cast lt_of_mul_lt_mul_left h4 h0.le
-    have h5 := Int.eq_zero_of_abs_lt_dvd (Int.ModEq.dvd h1) h2
-    omega
-  have hcard := Finset.card_le_card_of_injOn f hmaps hinj
-  refine le_trans ?_ (Nat.cast_le.2 hcard)
-  have h1 : ((⌈(a + l) / h⌉ - ⌈a / h⌉ : ℤ) : ℝ) ≤ (I.card : ℝ) := by
-    rw [hI, Int.card_Ico]
-    exact_mod_cast Int.self_le_toNat _
-  refine le_trans ?_ h1
-  have h2 := Int.le_ceil ((a + l) / h)
-  have h3 := Int.ceil_lt_add_one (a / h)
-  have h4 : (d + 1) * l / (2 * π) = (a + l) / h - a / h := by
-    rw [hh]
-    field_simp
-    ring
-  push_cast
-  linarith
+    ∃ t ∈ Ioo a (a + l), Circle.exp t = unityRoot d i, ?_, fun i hi ↦ ?_⟩
+  · refine (le_arcCount_rootsFamily (fun _ ↦ d) 0 a hl).trans_eq (congrArg Nat.cast ?_)
+    rw [TriangularFamily.arcCount, Nat.card_eq_fintype_card]
+    exact Fintype.card_subtype _
+  · obtain ⟨t, ht, e⟩ := (Finset.mem_filter.1 hi).2
+    exact ⟨t, Ioo_subset_Icc_self ht, e⟩
 
 /-- The count in an arc of length `L ≤ 2π` for the generation `n`. -/
 private theorem le_arcCount_of_revIneq {n d : ℕ} {κ C ε₀ ε r x L : ℝ} (hκ : 0 < κ) (hC : 0 < C)
@@ -502,13 +408,13 @@ private theorem le_arcCount_of_revIneq {n d : ℕ} {κ C ε₀ ε r x L : ℝ} (
   have hl : L - 2 * r / n ≤ 2 * π := by
     have : 0 ≤ 2 * r / n := by positivity
     linarith
-  obtain ⟨J, hJ, hJmem⟩ := exists_lattice_finset d (x + r / n) hl
+  obtain ⟨J, hJ, hJmem⟩ := exists_unityRoot_finset d (x + r / n) hl
   set S := Finset.univ.filter fun j ↦ ∃ s ∈ Ioo x (x + L), Circle.exp s = Z.pt n j with hSdef
   have hcount : (Z.arcCount n x L : ℝ) = S.card := by
     rw [TriangularFamily.arcCount, Nat.card_eq_fintype_card, Fintype.card_subtype]
   have horth : ∀ i ∈ J, ∀ g : EuclideanSpace ℂ (Fin (d + 1)), ‖g‖ ≤ 1 →
       (∀ j ∈ S, ⟪e j, g⟫_ℂ = 0) →
-      ‖⟪(((√(d + 1))⁻¹ : ℝ) : ℂ) • kernelVec d (lattice d i), g⟫_ℂ‖ ≤ ε := by
+      ‖⟪(((√(d + 1))⁻¹ : ℝ) : ℂ) • kernelVec d (unityRoot d i), g⟫_ℂ‖ ≤ ε := by
     intro i hi g hg hgS
     obtain ⟨t, ht, hti⟩ := hJmem i hi
     have ht' : t ∈ Icc (x + r / n) (x + L - r / n) := by
@@ -540,7 +446,8 @@ private theorem le_arcCount_of_revIneq {n d : ℕ} {κ C ε₀ ε r x L : ℝ} (
     refine h1.trans ?_
     rw [le_div_iff₀ hκ, mul_comm]
     exact hdge
-  have hcmp := card_mul_le_of_forall_orthogonal (orthonormal_lattice d) (S := S) (J := J)
+  have hcmp := card_mul_le_of_forall_orthogonal (orthonormal_kernelVec_unityRoot d) (S := S)
+    (J := J)
     (k := e) horth
   rw [hcount]
   refine le_trans ?_ hcmp

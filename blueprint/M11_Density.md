@@ -13,5 +13,6 @@ So `|⟨k_w,g⟩|² ≤ π²·2n²(r^{-2}+(rε₀)⁻¹)·C/(2π(n+1))` and `|�
 In `ℝ≥0∞`: `TriangularFamily.ofReal_le_lowerDensity` (already proved in the file; M15 uses it also).
 
 ## Implementation notes
-* The proof follows the text above. The helper lemmas are private: `coeffPoly`, `kernelVec`, `circlePow_two_coeffPoly`, `orthonormal_lattice`, `exists_dualFrame`, `sum_inv_sq_le`, `norm_sq_eval_le_of_orthogonal`, `exists_lattice_finset`, `le_arcCount_of_revIneq`.
+* The proof follows the text above. The helper lemmas are private: `coeffPoly`, `kernelVec`, `circlePow_two_coeffPoly` (Parseval of M01), `orthonormal_kernelVec_unityRoot` (orthogonality of M01), `exists_dualFrame`, `sum_inv_sq_le`, `norm_sq_eval_le_of_orthogonal`, `exists_unityRoot_finset`, `le_arcCount_of_revIneq`.
+* The count of the roots of unity in an arc is `le_arcCount_rootsFamily` (M01), for the open arc.
 * From `Localization.lean` only the definition `RevIneq` is used.

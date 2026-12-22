@@ -29,6 +29,7 @@ namespace MZ
 
 variable {p : ℝ} {Z : TriangularFamily}
 
+/-- `|q|^p` is continuous. -/
 private theorem continuous_norm_eval_rpow (hp : 0 ≤ p) (q : ℂ[X]) :
     Continuous fun z : ℂ ↦ ‖q.eval z‖ ^ p :=
   Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp
@@ -70,17 +71,13 @@ private theorem card_filter_le {n : ℕ} (hn : 1 ≤ n) {ι : Type} [Fintype ι]
     have h3 : ‖(z j : ℂ) - z j₀‖ < 2 / n := by
       rw [← dist_eq_norm, show (2 : ℝ) / n = 1 / n + 1 / n by ring]
       exact (dist_triangle_left _ _ ζ).trans_lt (add_lt_add h1 h2)
-    obtain ⟨t, ht, hzt⟩ := exists_eq_mul_circleExp (z j) (z j₀)
-    have h4 : ‖(z j : ℂ) - z j₀‖ = ‖(Circle.exp t : ℂ) - 1‖ := by
-      rw [hzt, Circle.coe_mul, ← mul_sub_one, norm_mul, Circle.norm_coe, one_mul]
-    have h5 := (abs_le_norm_circleExp_sub_one ht).trans_lt (h4 ▸ h3)
-    have h6 : |t| < π / n := by
-      rw [div_mul_eq_mul_div, div_lt_iff₀ Real.pi_pos] at h5
-      have h7 : (2 : ℝ) / n * π = 2 * (π / n) := by ring
-      linarith
-    have h8 : π / n ≤ 4 / n := div_le_div_of_nonneg_right Real.pi_le_four hn0.le
-    obtain ⟨h9, h10⟩ := abs_lt.1 (h6.trans_le h8)
-    have h11 : x₀ - 4 / n + 8 / n = x₀ + 4 / n := by ring
+    obtain ⟨t, ht, hzt⟩ := exists_eq_mul_circleExp_of_norm_le (z := z j₀) (w := z j)
+      (δ := 2 / n) (by rw [norm_sub_rev]; exact h3.le)
+    have h4 : π / 2 * (2 / n) < 4 / n := by
+      rw [show π / 2 * (2 / n) = π / n by ring]
+      exact div_lt_div_of_pos_right Real.pi_lt_four hn0
+    obtain ⟨h5, h6⟩ := abs_lt.1 (ht.trans_lt h4)
+    have h7 : x₀ - 4 / n + 8 / n = x₀ + 4 / n := by ring
     refine ⟨x₀ + t, ⟨by linarith, by linarith⟩, ?_⟩
     rw [Circle.exp_add, hz₀, ← hzt]
   have hcard : S.card ≤ arcCard z (x₀ - 4 / n) (8 / n) := by
@@ -112,11 +109,7 @@ theorem exists_sum_norm_eval_rpow_le (hp : 0 < p) :
   set a := 1 - 1 / (n : ℝ)
   set b := 1 + 1 / (n : ℝ)
   set K := {ζ : ℂ | a ≤ ‖ζ‖ ∧ ‖ζ‖ ≤ b}
-  have hKc : IsCompact K := by
-    refine (isCompact_closedBall (0 : ℂ) b).of_isClosed_subset ?_ fun ζ hζ ↦ ?_
-    · exact (isClosed_le continuous_const continuous_norm).inter
-        (isClosed_le continuous_norm continuous_const)
-    · simpa using hζ.2
+  have hKc : IsCompact K := isCompact_annulus a b
   have hgK : IntegrableOn g K := hgc.continuousOn.integrableOn_compact hKc
   have hsub : ∀ j, ball (z j : ℂ) (1 / n) ⊆ K := by
     intro j ζ hζ
@@ -125,16 +118,6 @@ theorem exists_sum_norm_eval_rpow_le (hp : 0 < p) :
     rw [Circle.norm_coe] at h1
     obtain ⟨h2, h3⟩ := abs_le.1 (h1.trans hζ.le)
     exact ⟨by linarith, by linarith⟩
-  have hae : ({ζ : ℂ | a < ‖ζ‖ ∧ ‖ζ‖ < b} : Set ℂ) =ᵐ[volume] K := by
-    have hs : ∀ r : ℝ, ∀ᵐ ζ : ℂ, ‖ζ‖ ≠ r := by
-      intro r
-      have h : volume (sphere (0 : ℂ) r) = 0 := Measure.addHaar_sphere _ _ _
-      filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with ζ hζ
-      simpa using hζ
-    refine Filter.eventuallyEqSet_iff.2 ?_
-    filter_upwards [hs a, hs b] with ζ h1 h2
-    exact ⟨fun h ↦ ⟨h.1.le, h.2.le⟩,
-      fun h ↦ ⟨lt_of_le_of_ne h.1 h1.symm, lt_of_le_of_ne h.2 h2⟩⟩
   have hint : ∀ j, IntegrableOn ((ball (z j : ℂ) (1 / n)).indicator g) K :=
     fun j ↦ hgK.indicator measurableSet_ball
   have hsum : ∑ j, ∫ ζ in ball (z j : ℂ) (1 / n), g ζ ≤ 9 * A * ∫ ζ in K, g ζ := by
@@ -150,7 +133,7 @@ theorem exists_sum_norm_eval_rpow_le (hp : 0 < p) :
     rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul]
     exact mul_le_mul_of_nonneg_right (card_filter_le hn z hA ζ) (hg0 ζ)
   have hC := (h8 n q hn hq).2
-  rw [setIntegral_congr_set hae, ← le_div_iff₀' hn0] at hC
+  rw [setIntegral_congr_set (annulus_ae_eq a b), ← le_div_iff₀' hn0] at hC
   calc ∑ j, ‖q.eval (z j : ℂ)‖ ^ p
       ≤ ∑ j, (n : ℝ) ^ 2 / π * ∫ ζ in ball (z j : ℂ) (1 / n), g ζ :=
         Finset.sum_le_sum fun j _ ↦ norm_eval_rpow_le_integral_ball hp.le hn q _
@@ -161,16 +144,13 @@ theorem exists_sum_norm_eval_rpow_le (hp : 0 < p) :
     _ = 9 * C₈ / π * A * n * circlePow p (q.eval ·) := by
         field_simp
 
-private theorem circlePow_const (p : ℝ) (c : ℂ) :
-    circlePow p (fun _ ↦ c) = 2 * π * ‖c‖ ^ p := by
-  simp [circlePow]
-
 /-- A polynomial of degree `0`: the value at any point is controlled by the norm. -/
 private theorem norm_eval_rpow_of_natDegree_eq_zero {q : ℂ[X]} (hq : q.natDegree ≤ 0) (w : ℂ) :
     ‖q.eval w‖ ^ p = (2 * π)⁻¹ * circlePow p (q.eval ·) := by
-  rw [eq_C_of_natDegree_le_zero hq]
-  simp only [eval_C]
-  rw [circlePow_const, inv_mul_cancel_left₀ Real.two_pi_pos.ne']
+  rw [circlePow_eval_of_natDegree_eq_zero p (Nat.le_zero.1 hq),
+    inv_mul_cancel_left₀ Real.two_pi_pos.ne']
+  conv_lhs => rw [eq_C_of_natDegree_le_zero hq]
+  rw [eval_C]
 
 /-- Nikolskii's inequality: `|q(w)|^p ≤ C (n + 1) ‖q‖_p^p` on the circle. -/
 theorem exists_norm_eval_rpow_le (hp : 0 < p) :
@@ -214,9 +194,7 @@ theorem exists_arcCard_le (hp : 1 ≤ p) :
   set q : ℂ[X] := a.comp (C ((w⁻¹ : Circle) : ℂ) * X) with hqdef
   have hqeval : ∀ y : ℂ, q.eval y = a.eval (((w⁻¹ : Circle) : ℂ) * y) := by
     simp [hqdef]
-  have hqdeg : q.natDegree ≤ n := by
-    refine natDegree_comp_le.trans ((Nat.mul_le_mul hadeg ?_).trans (mul_one n).le)
-    exact (natDegree_C_mul_le _ _).trans natDegree_X_le
+  have hqdeg : q.natDegree ≤ n := (natDegree_comp_C_mul_X_le _ _).trans hadeg
   have hqI : circlePow p (q.eval ·) = circlePow p (a.eval ·) := by
     simp only [hqeval]
     exact circlePow_mul_left p (a.eval ·) w⁻¹

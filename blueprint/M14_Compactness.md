@@ -11,3 +11,8 @@ Suppose not. For each `k≥1` the statement fails with `κ=1+1/k`, `C=k`: there 
 ## `isUniquenessSet_of_lt_lowerDensity`
 There are `R>0`, `a>1/2π` and `n₀` with `arcCount n x (R/n) ≥ aR` for all `n≥n₀`, `x∈[0,2π]` (definition of `liminf`: `eventually_lt_of_lt_liminf` twice), so for all real `x` by periodicity (`arcCard_add_two_pi`); we may take `R/n₀<2π`. In terms of `Λ(n)`: `t∈Λ(n)∩(y,y+R')`, `R'=R/2π`, corresponds to `2πt/n∈(2πy/n,2πy/n+R/n)`. So every open interval of length `R'` contains at least `ν:=⌈aR⌉` points of `Λ(n)`, and so of its translates (different `j` give different `t`), and `ν/R' ≥ 2πa>1`.
 Let `Λ` be a weak limit and `R''>R'` with `ν/R''>1`. **Every closed interval `[y,y+R'']` contains at least `ν` points of `Λ`**: let `η=(R''-R')/2`; for `k` large the open interval `(y+η,y+η+R')` contains `ν` points of `S_k`, which are `δ`-separated; each has a point of `Λ` within `ε<min(η,δ/3)`; these are different and lie in `[y,y+R'']`. Take `R'''>R''` with `D=ν/R'''>1`; the intervals `[iR''',iR'''+R'']`, `i∈ℤ`, are disjoint. Define `γ:ℤ→ℝ`, `γ(iν+r)` = the `r`-th chosen point in the interval `i`, `0≤r<ν`: injective, `|γ(k)-k/D| ≤ R'''`. If `f` is of the Bernstein class and `f=0` on `Λ`, apply `eq_zero_of_forall_perturbed_lattice` with `t=1<D` and `MemBernstein.norm_le`.
+
+## Implementation notes
+* `n_k → ∞` is `tendsto_atTop_of_counterexamples`. The bounds `|q(z)| ≤ max(1,|z|^N)` are those of M01.
+* The zeros of the limit are found by a direct `ε`-estimate, without choosing a sequence `t_k → t`.
+* Density: the windows are first described in `Λ(n)` (`exists_window_lift`), then passed to the weak limit (`exists_window_of_isWeakLimit`), and the lattice is built in `exists_perturbed_lattice`.

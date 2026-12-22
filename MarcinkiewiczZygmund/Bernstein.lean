@@ -58,6 +58,7 @@ private lemma eval_derivative_prod_div (z : ℂ) (s : Multiset ℂ[X]) (h : ∀ 
 private def reflFactor (α : ℂ) : ℂ[X] :=
   if ‖α‖ ≤ 1 then X - C α else 1 - C (starRingEnd ℂ α) * X
 
+/-- On the circle the reflected factor has the modulus of `z - α`. -/
 private lemma norm_eval_reflFactor {z : ℂ} (hz : ‖z‖ = 1) (α : ℂ) :
     ‖(reflFactor α).eval z‖ = ‖z - α‖ := by
   unfold reflFactor
@@ -69,6 +70,7 @@ private lemma norm_eval_reflFactor {z : ℂ} (hz : ‖z‖ = 1) (α : ℂ) :
     simp only [eval_sub, eval_one, eval_mul, eval_C, eval_X]
     rw [h2, norm_mul, Complex.norm_conj, hz, one_mul]
 
+/-- The reflected factor has degree `1` and leading coefficient of modulus `max 1 |α|`. -/
 private lemma norm_leadingCoeff_reflFactor (α : ℂ) :
     ‖(reflFactor α).leadingCoeff‖ = max 1 ‖α‖ ∧ (reflFactor α).natDegree = 1 := by
   unfold reflFactor
@@ -85,6 +87,7 @@ private lemma norm_leadingCoeff_reflFactor (α : ℂ) :
       norm_neg, Complex.norm_conj, max_eq_right (le_of_not_ge h)]
     simp
 
+/-- The zero of the reflected factor lies in the closed unit disc. -/
 private lemma norm_le_one_of_eval_reflFactor_eq_zero {α z : ℂ}
     (h : (reflFactor α).eval z = 0) : ‖z‖ ≤ 1 := by
   unfold reflFactor at h
@@ -297,9 +300,6 @@ theorem mahlerMeasure_derivative_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤
 
 /-! ## The inequality for `log⁺` -/
 
-private lemma circleMap_one_eq (θ : ℝ) : circleMap 0 1 θ = (Circle.exp θ : ℂ) := by
-  simp [circleMap, Circle.coe_exp]
-
 /-- The mean of `φ ↦ log |u - a e^{iφ}|`. -/
 private lemma integral_log_norm_sub_circleMap {a : ℝ} (ha : 0 < a) (u : ℂ) :
     ∫ φ in (0 : ℝ)..2 * π, Real.log ‖u - circleMap 0 a φ‖ =
@@ -311,6 +311,7 @@ private lemma integral_log_norm_sub_circleMap {a : ℝ} (ha : 0 < a) (u : ℂ) :
   rw [h, Real.posLog_eq_log_max_one (by positivity), ← Real.log_mul ha.ne' (by positivity),
     mul_max_of_nonneg _ _ ha.le, mul_one, mul_div_cancel₀ _ ha.ne']
 
+/-- `θ ↦ log⁺ (|U θ| / a)` is continuous. -/
 private lemma continuous_posLog_norm_div {U : ℝ → ℂ} (hU : Continuous U) (a : ℝ) :
     Continuous fun θ ↦ Real.posLog (‖U θ‖ / a) :=
   Real.continuous_posLog.comp (hU.norm.div_const a)
@@ -419,7 +420,8 @@ theorem integral_posLog_derivative_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq 
           (f.eval (Circle.exp θ : ℂ) * ((Circle.exp θ : ℂ) ^ n)⁻¹ - w) *
             (Circle.exp θ : ℂ) ^ n := by
         rw [sub_mul, inv_mul_cancel_right₀ h0]
-      rw [circleMap_one_eq, this, norm_mul, norm_pow, Circle.norm_coe, one_pow, mul_one]
+      rw [circleMap_zero_eq_mul_circleExp, Complex.ofReal_one, one_mul, this, norm_mul, norm_pow,
+        Circle.norm_coe, one_pow, mul_one]
     simpa only [hP, eval_sub, eval_mul, eval_C, eval_pow, eval_X, hval] using hlog'
   -- average over `w` and exchange the integrals
   have hIU := integrable_log_norm_sub_circleMap hU ha

@@ -8,6 +8,7 @@ module
 public import MarcinkiewiczZygmund.WeakLimits
 public import TauCeti.Analysis.Complex.Liouville
 public import TauCeti.Analysis.Complex.PhragmenLindelof.Basic
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!
 # From polynomials to the Bernstein class (M13)
@@ -43,6 +44,7 @@ theorem MemBernstein.norm_le (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ, 
   TauCeti.PhragmenLindelof.norm_le_mul_exp_abs_im_of_forall_pos_norm_le_exp
     hf.differentiable hf.exponentialType hM z
 
+/-- An entire function with `|f(z)| ≤ M e^{π |Im z|}` belongs to the Bernstein class. -/
 theorem memBernstein_of_norm_le (hf : Differentiable ℂ f) {M : ℝ}
     (hM : ∀ z, ‖f z‖ ≤ M * Real.exp (π * |z.im|)) : MemBernstein f := by
   have hM0 : 0 ≤ M := by simpa using (norm_nonneg _).trans (hM 0)
@@ -83,6 +85,7 @@ private theorem one_add_sq_mul_norm_le (hh : MemBernstein h) {A : ℝ}
   rw [norm_mul, norm_pow] at h3
   linarith [hb w]
 
+/-- `∑_{k ∈ ℤ} 1 / (1 + k²)` converges. -/
 private theorem summable_one_div_one_add_sq :
     Summable (fun k : ℤ ↦ 1 / (1 + (k : ℝ) ^ 2)) := by
   have h2 : Summable (fun k : ℤ ↦ 1 / (k : ℝ) ^ 2 + if k = 0 then 1 else 0) :=
@@ -94,6 +97,7 @@ private theorem summable_one_div_one_add_sq :
     rw [ite_eq_right hk, add_zero]
     exact one_div_le_one_div_of_le this (by linarith)
 
+/-- A bound for the translates of `1 / (1 + x²)` by multiples of `n`. -/
 private theorem one_div_one_add_add_sq_le {n : ℕ} (hn : 1 ≤ n) (x : ℝ) (k : ℤ) :
     1 / (1 + (x + n * k) ^ 2) ≤ 2 * (1 + x ^ 2) * (1 / (1 + (k : ℝ) ^ 2)) := by
   have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
@@ -107,6 +111,7 @@ private theorem one_div_one_add_add_sq_le {n : ℕ} (hn : 1 ≤ n) (x : ℝ) (k 
 private def periodized (h : ℂ → ℂ) (n : ℕ) (w : ℂ) : ℂ :=
   ∑' k : ℤ, Complex.exp (π * (w + n * k) * I) * h (w + n * k)
 
+/-- The terms of the periodization are bounded by those of a convergent series. -/
 private theorem norm_periodized_term_le (hh : MemBernstein h) {A : ℝ}
     (hA : ∀ x : ℝ, (1 + x ^ 2) * ‖h x‖ ≤ A) {n : ℕ} (hn : 1 ≤ n) (w : ℂ) (k : ℤ) :
     ‖Complex.exp (π * (w + n * k) * I) * h (w + n * k)‖ ≤
@@ -137,12 +142,14 @@ private theorem norm_periodized_term_le (hh : MemBernstein h) {A : ℝ}
           (by positivity))
     _ = _ := by ring
 
+/-- The periodization converges. -/
 private theorem summable_periodized (hh : MemBernstein h) {A : ℝ}
     (hA : ∀ x : ℝ, (1 + x ^ 2) * ‖h x‖ ≤ A) {n : ℕ} (hn : 1 ≤ n) (w : ℂ) :
     Summable (fun k : ℤ ↦ Complex.exp (π * (w + n * k) * I) * h (w + n * k)) :=
   Summable.of_norm_bounded (summable_one_div_one_add_sq.mul_left _)
     (norm_periodized_term_le hh hA hn w)
 
+/-- The periodization is entire. -/
 private theorem differentiable_periodized (hh : MemBernstein h) {A : ℝ}
     (hA : ∀ x : ℝ, (1 + x ^ 2) * ‖h x‖ ≤ A) {n : ℕ} (hn : 1 ≤ n) :
     Differentiable ℂ (periodized h n) := by
@@ -168,6 +175,7 @@ private theorem differentiable_periodized (hh : MemBernstein h) {A : ℝ}
   rw [mem_ball_zero_iff]
   exact lt_add_one _
 
+/-- The periodization has period `n`. -/
 private theorem periodic_periodized (h : ℂ → ℂ) (n : ℕ) :
     Function.Periodic (periodized h n) ((n : ℝ) : ℂ) := by
   intro w
@@ -180,6 +188,7 @@ private theorem periodic_periodized (h : ℂ → ℂ) (n : ℕ) :
     ring
   rw [this]
 
+/-- The growth of the periodization. -/
 private theorem exists_norm_periodized_le (hh : MemBernstein h) {A : ℝ}
     (hA : ∀ x : ℝ, (1 + x ^ 2) * ‖h x‖ ≤ A) {n : ℕ} (hn : 1 ≤ n) :
     ∃ K : ℝ, ∀ w : ℂ, ‖periodized h n w‖ ≤ K * Real.exp (π * |w.im| - π * w.im) := by
@@ -367,9 +376,7 @@ private theorem norm_le_of_isWeakLimit_of_sq {C : ℝ} (hC : 0 < C) (hZ : IsMZWi
   obtain ⟨q, hq, hqa⟩ := hC' n hn1'
   set c : Circle := Circle.exp (-(2 * π * τ k / n)) with hc
   set qt : ℂ[X] := q.comp (Polynomial.C (c : ℂ) * X) with hqt
-  have hqtd : qt.natDegree ≤ n := by
-    refine natDegree_comp_le.trans ?_
-    exact (Nat.mul_le_mul hq ((natDegree_C_mul_le _ _).trans natDegree_X_le)).trans_eq (mul_one n)
+  have hqtd : qt.natDegree ≤ n := (natDegree_comp_C_mul_X_le _ _).trans hq
   have hqte : ∀ z : Circle, qt.eval (z : ℂ) = q.eval ((c * z : Circle) : ℂ) := by
     intro z
     simp [hqt]
@@ -411,27 +418,25 @@ private theorem norm_le_of_isWeakLimit_of_sq {C : ℝ} (hC : 0 < C) (hZ : IsMZWi
 /-- The entire function `sin w / w`. -/
 private def csinc : ℂ → ℂ := dslope Complex.sin 0
 
-private theorem differentiable_csinc : Differentiable ℂ csinc := by
-  have : DifferentiableOn ℂ (dslope Complex.sin 0) univ :=
-    (Complex.differentiableOn_dslope univ_mem).mpr Complex.differentiable_sin.differentiableOn
-  exact differentiableOn_univ.mp this
+/-- The difference quotient of an entire function is entire. -/
+private theorem differentiable_dslope {g : ℂ → ℂ} (hg : Differentiable ℂ g) (c : ℂ) :
+    Differentiable ℂ (dslope g c) :=
+  differentiableOn_univ.mp
+    ((Complex.differentiableOn_dslope univ_mem).mpr hg.differentiableOn)
 
+/-- The function `sin w / w` is entire. -/
+private theorem differentiable_csinc : Differentiable ℂ csinc :=
+  differentiable_dslope Complex.differentiable_sin 0
+
+/-- `csinc w = sin w / w` for `w ≠ 0`. -/
 private theorem csinc_of_ne {w : ℂ} (hw : w ≠ 0) : csinc w = Complex.sin w / w := by
   simp [csinc, dslope_of_ne _ hw, slope_def_field]
 
+/-- `csinc 0 = 1`. -/
 private theorem csinc_zero : csinc 0 = 1 := by
   simp [csinc]
 
-private theorem norm_cos_le (w : ℂ) : ‖Complex.cos w‖ ≤ Real.exp |w.im| := by
-  have h1 : ‖Complex.exp (w * I)‖ ≤ Real.exp |w.im| := by
-    rw [Complex.norm_exp]
-    exact Real.exp_le_exp.mpr (by simpa using neg_le_abs w.im)
-  have h2 : ‖Complex.exp (-w * I)‖ ≤ Real.exp |w.im| := by
-    rw [Complex.norm_exp]
-    exact Real.exp_le_exp.mpr (by simpa using le_abs_self w.im)
-  rw [Complex.cos, norm_div, Complex.norm_two]
-  linarith [norm_add_le (Complex.exp (w * I)) (Complex.exp (-w * I))]
-
+/-- `|sin w / w| ≤ e^{|Im w|}`. -/
 private theorem norm_csinc_le (w : ℂ) : ‖csinc w‖ ≤ Real.exp |w.im| := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp [csinc_zero]
@@ -446,7 +451,7 @@ private theorem norm_csinc_le (w : ℂ) : ‖csinc w‖ ≤ Real.exp |w.im| := b
     simp
   rw [← hint]
   refine (intervalIntegral.norm_integral_le_of_norm_le_const (C := Real.exp |w.im|)
-    fun u hu ↦ (norm_cos_le _).trans (Real.exp_le_exp.mpr ?_)).trans_eq (by simp)
+    fun u hu ↦ (Complex.norm_cos_le_exp_abs_im _).trans (Real.exp_le_exp.mpr ?_)).trans_eq (by simp)
   rw [uIoc_of_le zero_le_one] at hu
   rw [im_mul_ofReal, abs_mul, abs_of_pos hu.1]
   exact mul_le_of_le_one_right (abs_nonneg _) hu.2
@@ -454,12 +459,15 @@ private theorem norm_csinc_le (w : ℂ) : ‖csinc w‖ ≤ Real.exp |w.im| := b
 /-- The Fejér-type kernel `(sin (πw/2) / (πw/2))²`. -/
 private def fejer (w : ℂ) : ℂ := csinc (π / 2 * w) ^ 2
 
+/-- The kernel is entire. -/
 private theorem differentiable_fejer : Differentiable ℂ fejer :=
   (differentiable_csinc.comp (differentiable_id.const_mul _)).pow 2
 
+/-- The kernel is `1` at `0`. -/
 private theorem fejer_zero : fejer 0 = 1 := by
   simp [fejer, csinc_zero]
 
+/-- The kernel has exponential type `π`. -/
 private theorem norm_fejer_le (w : ℂ) : ‖fejer w‖ ≤ Real.exp (π * |w.im|) := by
   have him : ((π : ℂ) / 2 * w).im = π / 2 * w.im := by
     rw [← ofReal_ofNat, ← ofReal_div, im_ofReal_mul]
@@ -470,6 +478,7 @@ private theorem norm_fejer_le (w : ℂ) : ‖fejer w‖ ≤ Real.exp (π * |w.im
   push_cast
   ring
 
+/-- On the real line the kernel decays like `1 / x²`. -/
 private theorem one_add_sq_mul_norm_fejer_le (x : ℝ) : (1 + x ^ 2) * ‖fejer x‖ ≤ 2 := by
   have h1 : ‖fejer x‖ ≤ 1 := (norm_fejer_le x).trans_eq (by simp)
   have h2 : x ^ 2 * ‖fejer x‖ ≤ 1 := by
@@ -489,11 +498,64 @@ private theorem one_add_sq_mul_norm_fejer_le (x : ℝ) : (1 + x ^ 2) * ‖fejer 
           exact le_mul_of_one_le_left (sq_nonneg _) h3
   linarith
 
+/-- On the real line the kernel decays like `1 / |x|`. -/
 private theorem one_add_abs_mul_norm_fejer_le (x : ℝ) : (1 + |x|) * ‖fejer x‖ ≤ 4 := by
   have : 1 + |x| ≤ 2 * (1 + x ^ 2) := by
     nlinarith [sq_abs x, sq_nonneg (|x| - 1), abs_nonneg x]
   nlinarith [mul_le_mul_of_nonneg_right this (norm_nonneg (fejer x)),
     one_add_sq_mul_norm_fejer_le x]
+
+/-- The regularizations `h((1 - η) t) fejer(η t)` of a function that decays like `1 / |t|` converge
+to it uniformly on the real line. -/
+private theorem eventually_norm_regularized_sub_le (hh : Continuous h) {A : ℝ}
+    (hA : ∀ x : ℝ, (1 + |x|) * ‖h x‖ ≤ A) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ η : ℝ in 𝓝[>] (0 : ℝ), ∀ t : ℝ, ‖h ((1 - η) * t) * fejer (η * t) - h t‖ ≤ ε := by
+  have hA0 : 0 ≤ A := le_trans (by positivity) (hA 0)
+  have hdec : ∀ t : ℝ, ‖h t‖ ≤ A / (1 + |t|) := fun t ↦ by
+    rw [le_div_iff₀ (by positivity), mul_comm]
+    exact hA t
+  set F : ℝ → ℝ → ℂ := fun η t ↦ h ((1 - η) * t) * fejer (η * t) with hF
+  have hF0 : ∀ t : ℝ, F 0 t = h t := fun t ↦ by simp [hF, fejer_zero]
+  have hFc : Continuous (fun p : ℝ × ℝ ↦ F p.1 p.2 - F 0 p.2) := by
+    have := differentiable_fejer.continuous
+    simp only [hF]
+    fun_prop
+  change ∀ᶠ η in 𝓝[>] (0 : ℝ), ∀ t : ℝ, ‖F η t - h t‖ ≤ ε
+  set R : ℝ := 4 * A / ε with hR
+  have hRe : ε * R = 4 * A := by rw [hR]; field_simp
+  have hcpt : ∀ᶠ η in 𝓝 (0 : ℝ), ∀ t ∈ Icc (-R) R, ‖F η t - F 0 t‖ < ε := by
+    refine isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦ ?_
+    exact hFc.norm.continuousAt.eventually_lt_const (by simpa using hε)
+  filter_upwards [nhdsWithin_le_nhds hcpt, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)]
+    with η hη hη2 t
+  by_cases ht : t ∈ Icc (-R) R
+  · rw [← hF0]
+    exact (hη t ht).le
+  have htR : R < |t| := by
+    rw [mem_Icc, ← abs_le, not_le] at ht
+    exact ht
+  have hsmall : A / (1 + |t| / 2) ≤ ε / 2 := by
+    rw [div_le_iff₀ (by positivity)]
+    nlinarith [mul_le_mul_of_nonneg_left htR.le hε.le]
+  have h1 : ‖h t‖ ≤ ε / 2 := by
+    refine (hdec t).trans (le_trans ?_ hsmall)
+    gcongr
+    linarith [abs_nonneg t]
+  have h2 : ‖F η t‖ ≤ ε / 2 := by
+    have hf1 : ‖fejer (η * t)‖ ≤ 1 := by
+      rw [← ofReal_mul]
+      exact (norm_fejer_le _).trans_eq (by simp)
+    rw [hF]
+    dsimp only
+    rw [norm_mul]
+    refine (mul_le_of_le_one_right (norm_nonneg _) hf1).trans ?_
+    have hcast : (1 - (η : ℂ)) * t = (((1 - η) * t : ℝ) : ℂ) := by push_cast; ring
+    rw [hcast]
+    refine (hdec _).trans (le_trans ?_ hsmall)
+    gcongr
+    rw [abs_mul, abs_of_pos (by linarith [hη2.2] : 0 < 1 - η)]
+    nlinarith [abs_nonneg t, hη2.2]
+  linarith [norm_sub_le (F η t) (h t)]
 
 /-- The sampling inequality on a weak limit, for the functions of the Bernstein class that decay
 like `1 / |x|`. -/
@@ -506,51 +568,10 @@ theorem IsMZWith.norm_le_of_isWeakLimit {C : ℝ} (hC : 0 < C) (hZ : IsMZWith �
     exact hA t
   have hbd : ∀ t : ℝ, ‖h t‖ ≤ A := fun t ↦
     (hdec t).trans (div_le_self hA0 (by linarith [abs_nonneg t]))
-  set F : ℝ → ℝ → ℂ := fun η t ↦ h ((1 - η) * t) * fejer (η * t) with hF
-  have hF0 : ∀ t : ℝ, F 0 t = h t := fun t ↦ by simp [hF, fejer_zero]
-  have hFc : Continuous (fun p : ℝ × ℝ ↦ F p.1 p.2 - F 0 p.2) := by
-    have := hh.differentiable.continuous
-    have := differentiable_fejer.continuous
-    simp only [hF]
-    fun_prop
+  set F : ℝ → ℝ → ℂ := fun η t ↦ h ((1 - η) * t) * fejer (η * t)
   -- the regularized functions converge uniformly on the real line
-  have huni : ∀ ε : ℝ, 0 < ε → ∀ᶠ η in 𝓝[>] (0 : ℝ), ∀ t : ℝ, ‖F η t - h t‖ ≤ ε := by
-    intro ε hε
-    set R : ℝ := 4 * A / ε with hR
-    have hRe : ε * R = 4 * A := by rw [hR]; field_simp
-    have hcpt : ∀ᶠ η in 𝓝 (0 : ℝ), ∀ t ∈ Icc (-R) R, ‖F η t - F 0 t‖ < ε := by
-      refine isCompact_Icc.eventually_forall_of_forall_eventually fun t _ ↦ ?_
-      exact hFc.norm.continuousAt.eventually_lt_const (by simpa using hε)
-    filter_upwards [nhdsWithin_le_nhds hcpt, Ioo_mem_nhdsGT (by norm_num : (0 : ℝ) < 1 / 2)]
-      with η hη hη2 t
-    by_cases ht : t ∈ Icc (-R) R
-    · rw [← hF0]
-      exact (hη t ht).le
-    have htR : R < |t| := by
-      rw [mem_Icc, ← abs_le, not_le] at ht
-      exact ht
-    have hsmall : A / (1 + |t| / 2) ≤ ε / 2 := by
-      rw [div_le_iff₀ (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left htR.le hε.le]
-    have h1 : ‖h t‖ ≤ ε / 2 := by
-      refine (hdec t).trans (le_trans ?_ hsmall)
-      gcongr
-      linarith [abs_nonneg t]
-    have h2 : ‖F η t‖ ≤ ε / 2 := by
-      have hf1 : ‖fejer (η * t)‖ ≤ 1 := by
-        rw [← ofReal_mul]
-        exact (norm_fejer_le _).trans_eq (by simp)
-      rw [hF]
-      dsimp only
-      rw [norm_mul]
-      refine (mul_le_of_le_one_right (norm_nonneg _) hf1).trans ?_
-      have hcast : (1 - (η : ℂ)) * t = (((1 - η) * t : ℝ) : ℂ) := by push_cast; ring
-      rw [hcast]
-      refine (hdec _).trans (le_trans ?_ hsmall)
-      gcongr
-      rw [abs_mul, abs_of_pos (by linarith [hη2.2] : 0 < 1 - η)]
-      nlinarith [abs_nonneg t, hη2.2]
-    linarith [norm_sub_le (F η t) (h t)]
+  have huni : ∀ ε : ℝ, 0 < ε → ∀ᶠ η in 𝓝[>] (0 : ℝ), ∀ t : ℝ, ‖F η t - h t‖ ≤ ε :=
+    fun ε hε ↦ eventually_norm_regularized_sub_le hh.differentiable.continuous hA hε
   -- the sampling inequality for the regularized functions
   have hreg : ∀ η ∈ Ioo (0 : ℝ) 1, ∀ ε : ℝ, 0 ≤ ε → (∀ t : ℝ, ‖F η t - h t‖ ≤ ε) →
       ‖F η x‖ ≤ C * (s + ε) := by
@@ -683,12 +704,6 @@ private theorem exists_finset_lt_sum_one_div {C : ℝ} (hC : 0 < C) (hZ : IsMZWi
 
 /-! ### The difference quotients of a function of the Bernstein class -/
 
-private theorem differentiable_dslope (hf : MemBernstein f) (l : ℝ) :
-    Differentiable ℂ (dslope f l) := by
-  have : DifferentiableOn ℂ (dslope f l) univ :=
-    (Complex.differentiableOn_dslope univ_mem).mpr hf.differentiable.differentiableOn
-  exact differentiableOn_univ.mp this
-
 /-- Cauchy's estimate on the discs of radius `1` centred at real points. -/
 private theorem norm_le_on_unit_sphere (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M)
     (l : ℝ) {z : ℂ} (hz : z ∈ sphere (l : ℂ) 1) : ‖f z‖ ≤ M * Real.exp π := by
@@ -701,16 +716,19 @@ private theorem norm_le_on_unit_sphere (hf : MemBernstein f) {M : ℝ} (hM : ∀
     simpa [hz] using this
   exact mul_le_of_le_one_right Real.pi_pos.le h1
 
+/-- Bernstein-type bound for the derivative on the real line. -/
 private theorem norm_deriv_le (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) (l : ℝ) :
     ‖deriv f l‖ ≤ M * Real.exp π := by
   have := Complex.norm_deriv_le_of_forall_mem_sphere_norm_le one_pos hf.differentiable.diffContOnCl
     fun z hz ↦ norm_le_on_unit_sphere hf hM l hz
   rwa [div_one] at this
 
+/-- The difference quotient at a zero `l` of `f` is `f(w) / (w - l)`. -/
 private theorem dslope_eq_div {l : ℝ} (hl : f l = 0) {w : ℂ} (hw : w ≠ l) :
     dslope f l w = f w / (w - l) := by
   rw [dslope_of_ne _ hw, slope_def_field, hl, sub_zero]
 
+/-- The difference quotients at zeros have uniform exponential type. -/
 private theorem norm_dslope_le (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ, ‖f x‖ ≤ M) {l : ℝ}
     (hl : f l = 0) (w : ℂ) : ‖dslope f l w‖ ≤ M * Real.exp π * Real.exp (π * |w.im|) := by
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0)
@@ -727,7 +745,7 @@ private theorem norm_dslope_le (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ
     exact le_mul_of_one_le_right hM0 he
   · refine le_trans ?_ (le_mul_of_one_le_right (by positivity) hew)
     refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := ball (l : ℂ) 1) isBounded_ball
-      (differentiable_dslope hf l).diffContOnCl (fun z hz ↦ ?_)
+      (differentiable_dslope hf.differentiable l).diffContOnCl (fun z hz ↦ ?_)
       (subset_closure (mem_ball_iff_norm.mpr h1))
     rw [frontier_ball _ one_ne_zero] at hz
     have hz1 : ‖z - l‖ = 1 := mem_sphere_iff_norm.mp hz
@@ -737,6 +755,7 @@ private theorem norm_dslope_le (hf : MemBernstein f) {M : ℝ} (hM : ∀ x : ℝ
     rw [dslope_eq_div hl hne, norm_div, hz1, div_one]
     exact norm_le_on_unit_sphere hf hM l hz
 
+/-- On the real line the difference quotients at zeros decay like `1 / |t|`. -/
 private theorem one_add_abs_mul_norm_dslope_le (hf : MemBernstein f) {M : ℝ}
     (hM : ∀ x : ℝ, ‖f x‖ ≤ M) {l : ℝ} (hl : f l = 0) (t : ℝ) :
     (1 + |t|) * ‖dslope f l t‖ ≤ M * Real.exp π * (2 + |l|) := by
@@ -785,7 +804,8 @@ theorem IsMZ.isUniquenessSet_of_isWeakLimit (hZ : IsMZ ∞ Z) (hΛ : Z.IsWeakLim
         rcases Real.sign_apply_eq (x - l) with h | h | h <;> simp [h]
       have hgB : MemBernstein g := by
         refine memBernstein_of_norm_le (M := ∑ _l ∈ F, M * Real.exp π) ?_ fun w ↦ ?_
-        · exact Differentiable.fun_sum fun l _ ↦ (differentiable_dslope hf l).const_mul _
+        · exact Differentiable.fun_sum fun l _ ↦
+            (differentiable_dslope hf.differentiable l).const_mul _
         rw [Finset.sum_mul]
         refine norm_sum_le_of_le _ fun l _ ↦ ?_
         rw [norm_mul]

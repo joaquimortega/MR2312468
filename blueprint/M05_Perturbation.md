@@ -19,3 +19,7 @@ Let `ε₀`, `C'` be from Lemma 12 for the constant `C` of `𝒵`, and `ε=min(�
 `‖q‖_P^P ≤ C'(m_n+1)⁻¹·(C(m_n+1)/n)∑_{𝒵'(n)}|q|^P = (C''/n)∑_{𝒵'(n)}|q|^P`, and `m'_n+1 ≤ C(n+1) ≤ 2Cn` (`exists_card_le` for `𝒵'`).
 For `n=0`: `q=c`, `‖q‖_P^P=2π|c|^P`, any subfamily.
 **First inequality** (`p<∞`): `𝒵'` is separated, so `arcCount ≤ A` (`exists_arcCount_le`) and `∑_{𝒵'(n)}|q|^P ≤ C A n‖q‖_P^P`; and `m'_n+1 ≥ n` because the second inequality in the form just proved shows that a polynomial of degree `≤n` vanishing on `𝒵'(n)` is `0` (or: `n/(m'_n+1) ≤ 1` follows by testing with `∏(X-z)`, as in `IsMZ.le_m`). Divide by `m'_n+1`.
+
+## Implementation notes
+* Lemma 12, `p<∞`: `ε = 1/(πK)` with `K = max 1 (3C₁C₂C²)`, and `C' = 2^P C` (`lemma12_fin`); `p=∞`: `ε = 1/(πC)`, `C' = 2C` (`lemma12_top`).
+* Theorem 11: the separated set is one of maximal cardinality (`exists_separated_subset`); for `n = 0` it is the whole generation, as `ε/0 = 0`. The second inequality on the subfamily is `circlePow_le_of_fibres`, and `n ≤ m'_n` follows from it applied to a polynomial vanishing on the generation.

@@ -11,6 +11,12 @@ public import MarcinkiewiczZygmund.Basic
 # Approximation of continuous functions by trigonometric polynomials (M09)
 
 Proposition 3.
+
+## Implementation notes
+
+* The proof is that of the paper: Weierstrass' theorem (`exists_isTrigPoly_norm_sub_le`) and the
+  inequality of the family for `p = ∞`. A trigonometric polynomial of degree `n` has on the circle
+  the modulus of a polynomial of degree `2n`, hence the generation `2n`.
 -/
 
 @[expose] public noncomputable section
@@ -32,6 +38,7 @@ private lemma IsTrigPoly.mono {N n : ℕ} {u : Circle → ℂ} (h : IsTrigPoly N
   simp only [ite_mul, zero_mul]
   rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 hs, hc z]
 
+/-- A difference of trigonometric polynomials of degree at most `n` is one. -/
 private lemma IsTrigPoly.sub {n : ℕ} {u v : Circle → ℂ} (hu : IsTrigPoly n u)
     (hv : IsTrigPoly n v) : IsTrigPoly n (fun z ↦ u z - v z) := by
   obtain ⟨c, hc⟩ := hu

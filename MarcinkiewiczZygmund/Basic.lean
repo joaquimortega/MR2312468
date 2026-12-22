@@ -10,9 +10,18 @@ public import MarcinkiewiczZygmund.Defs
 /-!
 # Integrals over the circle, arcs, and an auxiliary polynomial (M01)
 
-Rotations, comparison of arcs and chords, the number of points of a family in an arc, uniqueness in
-one generation, and the polynomial `a`, of degree at most `K`, with `a(1) = 1` and
-`∫ |a|^p ≤ 4π / (K + 1)`, that localizes the inequalities.
+Rotations, growth of polynomials off the circle, comparison of arcs and chords, the roots of unity,
+the number of points of a family in an arc, uniqueness in one generation, and the polynomial `a`, of
+degree at most `K`, with `a(1) = 1` and `∫ |a|^p ≤ 4π / (K + 1)`, that localizes the inequalities.
+
+## Implementation notes
+
+* `circlePow p f` is the `p`-th power of the norm (not divided by `2π`). Parseval's identity
+  `circlePow_two_eval` is Mathlib's `Polynomial.sum_sq_norm_coeff_eq_circleAverage`.
+* The bounds off the circle (`norm_eval_le_of_forall_circle`,
+  `norm_eval_le_mul_pow_of_forall_circle`) are the maximum principle, applied outside the disc to
+  `Polynomial.reflect`.
+* `unityRoot K l` is the `l`-th point of the generation `n` of `rootsFamily M` when `M n = K`.
 -/
 
 @[expose] public noncomputable section
@@ -26,8 +35,34 @@ variable {p : ℝ} {Z : TriangularFamily}
 
 /-! ## Integrals over the circle -/
 
+/-- The integrals over the circle are nonnegative. -/
 theorem circlePow_nonneg (p : ℝ) (f : ℂ → ℂ) : 0 ≤ circlePow p f := by
   exact intervalIntegral.integral_nonneg Real.two_pi_pos.le fun _ _ ↦ by positivity
+
+/-- `circleMap 0 r θ` in terms of `Circle.exp`. -/
+theorem circleMap_zero_eq_mul_circleExp (r θ : ℝ) : circleMap 0 r θ = r * (Circle.exp θ : ℂ) := by
+  rw [circleMap_zero, Circle.coe_exp]
+
+/-- The integral over the circle of a constant. -/
+theorem circlePow_const (p : ℝ) (c : ℂ) : circlePow p (fun _ ↦ c) = 2 * π * ‖c‖ ^ p := by
+  simp [circlePow]
+
+/-- The integral over the circle of a polynomial of degree `0`. -/
+theorem circlePow_eval_of_natDegree_eq_zero (p : ℝ) {q : ℂ[X]} (hq : q.natDegree = 0) :
+    circlePow p (q.eval ·) = 2 * π * ‖q.coeff 0‖ ^ p := by
+  rw [eq_C_of_natDegree_eq_zero hq]
+  simp [circlePow]
+
+/-- **Parseval's identity** for polynomials. -/
+theorem circlePow_two_eval {q : ℂ[X]} {N : ℕ} (hq : q.natDegree < N) :
+    circlePow 2 (q.eval ·) = 2 * π * ∑ k ∈ Finset.range N, ‖q.coeff k‖ ^ 2 := by
+  have hsum : ∑ k ∈ Finset.range N, ‖q.coeff k‖ ^ 2 = ∑ k ∈ q.support, ‖q.coeff k‖ ^ 2 := by
+    refine (Finset.sum_subset (supp_subset_range hq) fun k _ hk ↦ ?_).symm
+    rw [notMem_support_iff.1 hk, norm_zero, zero_pow two_ne_zero]
+  rw [hsum, sum_sq_norm_coeff_eq_circleAverage, Real.circleAverage_def, smul_eq_mul,
+    mul_inv_cancel_left₀ Real.two_pi_pos.ne']
+  simp only [circlePow, circleMap_zero_eq_mul_circleExp, Complex.ofReal_one, one_mul,
+    Real.rpow_two]
 
 /-- The integrals over the circle are invariant under rotations. -/
 theorem circlePow_mul_left (p : ℝ) (f : ℂ → ℂ) (w : Circle) :
@@ -52,11 +87,13 @@ theorem circlePow_mul_inv (p : ℝ) (f : ℂ → ℂ) (u : Circle) :
     sub_zero, show Complex.arg u = Complex.arg u - 2 * π + 2 * π by ring,
     add_sub_cancel_right, hper.intervalIntegral_add_eq _ 0, zero_add]
 
+/-- `θ ↦ |q(e^{iθ})|^p` is integrable. -/
 theorem intervalIntegrable_norm_eval_rpow (hp : 0 ≤ p) (q : ℂ[X]) (a b : ℝ) :
     IntervalIntegrable (fun θ : ℝ ↦ ‖q.eval (Circle.exp θ : ℂ)‖ ^ p) volume a b := by
   refine Continuous.intervalIntegrable ?_ _ _
   exact Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp
 
+/-- A nonzero polynomial does not vanish on the whole circle. -/
 private lemma exists_circle_eval_ne_zero {q : ℂ[X]} (hq : q ≠ 0) :
     ∃ z : Circle, q.eval (z : ℂ) ≠ 0 := by
   by_contra! h
@@ -66,6 +103,7 @@ private lemma exists_circle_eval_ne_zero {q : ℂ[X]} (hq : q ≠ 0) :
   exact (@infinite_range_of_injective Circle ℂ this _ Circle.coe_injective).mono
     (range_subset_iff.2 h)
 
+/-- The norm of a nonzero polynomial is positive. -/
 theorem circlePow_eval_pos (hp : 0 < p) {q : ℂ[X]} (hq : q ≠ 0) :
     0 < circlePow p (q.eval ·) := by
   obtain ⟨z, hz⟩ := exists_circle_eval_ne_zero hq
@@ -81,8 +119,102 @@ theorem circlePow_eval_pos (hp : 0 < p) {q : ℂ[X]} (hq : q ≠ 0) :
   rw [Circle.exp_arg]
   exact Real.rpow_pos_of_pos (norm_pos_iff.2 hz) _
 
+/-! ## Polynomials off the circle -/
+
+/-- `q(c z)` has degree at most that of `q`. -/
+theorem natDegree_comp_C_mul_X_le (q : ℂ[X]) (c : ℂ) :
+    (q.comp (C c * X)).natDegree ≤ q.natDegree :=
+  natDegree_comp_le.trans
+    ((Nat.mul_le_mul_left _ ((natDegree_C_mul_le _ _).trans natDegree_X_le)).trans (mul_one _).le)
+
+/-- The maximum principle: a bound for a polynomial on the circle holds in the disc. -/
+theorem norm_eval_le_of_forall_circle {q : ℂ[X]} {M : ℝ} (hq : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ M)
+    {z : ℂ} (hz : ‖z‖ ≤ 1) : ‖q.eval z‖ ≤ M := by
+  refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := ball (0 : ℂ) 1) isBounded_ball
+    q.differentiable.diffContOnCl (fun w hw ↦ ?_) ?_
+  · rw [frontier_ball _ one_ne_zero] at hw
+    exact hq ⟨w, hw⟩
+  · rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]
+
+/-- The value of `q` in terms of the reflected polynomial `z^n q(1/z)`. -/
+theorem eval_eq_eval_reflect_mul_pow {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) {x : ℂ}
+    (hx : x ≠ 0) : q.eval x = (q.reflect n).eval x⁻¹ * x ^ n := by
+  have := invertibleOfNonzero hx
+  have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x n q hq
+  rwa [invOf_eq_inv, eval₂_id, eval₂_id, eq_comm] at h
+
+/-- On the circle the reflected polynomial has the modulus of `q` at the conjugate point. -/
+theorem norm_eval_reflect_inv {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (z : Circle) :
+    ‖(q.reflect n).eval ((z : ℂ)⁻¹)‖ = ‖q.eval (z : ℂ)‖ := by
+  rw [eval_eq_eval_reflect_mul_pow hq z.coe_ne_zero, norm_mul, norm_pow, Circle.norm_coe, one_pow,
+    mul_one]
+
+/-- A polynomial of degree at most `n`, bounded by `M` on the circle, is bounded by `M |z|^n`
+outside the disc. -/
+theorem norm_eval_le_mul_pow_of_forall_circle {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) {M : ℝ}
+    (hM : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ M) {z : ℂ} (hz : 1 ≤ ‖z‖) :
+    ‖q.eval z‖ ≤ M * ‖z‖ ^ n := by
+  have hz0 : z ≠ 0 := norm_pos_iff.1 (one_pos.trans_le hz)
+  have hcirc (w : Circle) : ‖(q.reflect n).eval (w : ℂ)‖ ≤ M := by
+    have h := norm_eval_reflect_inv hq w⁻¹
+    rw [Circle.coe_inv, inv_inv] at h
+    exact h.trans_le (by rw [← Circle.coe_inv]; exact hM w⁻¹)
+  rw [eval_eq_eval_reflect_mul_pow hq hz0, norm_mul, norm_pow]
+  refine mul_le_mul_of_nonneg_right (norm_eval_le_of_forall_circle hcirc ?_) (by positivity)
+  rw [norm_inv]
+  exact inv_le_one_of_one_le₀ hz
+
+/-- A polynomial is continuous on the circle. -/
+theorem continuous_eval_circleExp (q : ℂ[X]) :
+    Continuous fun θ : ℝ ↦ q.eval (Circle.exp θ : ℂ) :=
+  q.continuous.comp (continuous_subtypeVal.comp Circle.exp.continuous)
+
+/-! ## The dual function of `z` for the exponent `p` -/
+
+/-- The map `z ↦ |z| ^ (p - 2) z` is continuous for `p > 1`. -/
+theorem continuous_norm_rpow_sub_two_mul (hp : 1 < p) :
+    Continuous fun x : ℂ ↦ ((‖x‖ ^ (p - 2) : ℝ) : ℂ) * x := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  rcases eq_or_ne x 0 with rfl | hx
+  · have hb : ∀ y : ℂ, ‖((‖y‖ ^ (p - 2) : ℝ) : ℂ) * y‖ ≤ ‖y‖ ^ (p - 1) := by
+      intro y
+      rcases eq_or_ne y 0 with rfl | hy
+      · simp [Real.rpow_nonneg]
+      rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+        ← Real.rpow_add_one (norm_ne_zero_iff.2 hy)]
+      exact le_of_eq (by ring_nf)
+    have ht : Tendsto (fun y : ℂ ↦ ‖y‖ ^ (p - 1)) (𝓝 0) (𝓝 0) := by
+      have := (continuous_norm (E := ℂ)).rpow_const (p := p - 1) fun _ ↦ Or.inr (by linarith)
+      simpa [Real.zero_rpow (by linarith : p - 1 ≠ 0)] using this.tendsto 0
+    simpa [ContinuousAt] using squeeze_zero_norm hb ht
+  · exact (Complex.continuous_ofReal.continuousAt.comp
+      (continuous_norm.continuousAt.rpow_const (Or.inl (norm_ne_zero_iff.2 hx)))).mul
+      continuousAt_id
+
+/-- The modulus of `|z| ^ (p - 2) z` is `|z| ^ (p - 1)`. -/
+theorem norm_norm_rpow_sub_two_mul (hp : 1 < p) (x : ℂ) :
+    ‖((‖x‖ ^ (p - 2) : ℝ) : ℂ) * x‖ = ‖x‖ ^ (p - 1) := by
+  rcases eq_or_ne x 0 with h | h
+  · simp [h, Real.zero_rpow (by linarith : p - 1 ≠ 0)]
+  rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (by positivity),
+    ← Real.rpow_add_one (norm_ne_zero_iff.2 h)]
+  ring_nf
+
+/-- The pairing of `z` with `|z| ^ (p - 2) z` is `|z| ^ p`. -/
+theorem mul_conj_norm_rpow_sub_two_mul (hp : 1 < p) (x : ℂ) :
+    x * (starRingEnd ℂ) (((‖x‖ ^ (p - 2) : ℝ) : ℂ) * x) = ((‖x‖ ^ p : ℝ) : ℂ) := by
+  have : ‖x‖ ^ p = ‖x‖ ^ (p - 2) * ‖x‖ ^ 2 := by
+    rcases eq_or_ne x 0 with h | h
+    · simp [h, Real.zero_rpow (by linarith : p ≠ 0)]
+    rw [← Real.rpow_natCast ‖x‖ 2, ← Real.rpow_add (norm_pos_iff.2 h)]
+    norm_num
+  rw [map_mul, Complex.conj_ofReal, mul_left_comm, Complex.mul_conj', this]
+  push_cast
+  ring
+
 /-! ## Arcs and chords -/
 
+/-- A chord of the circle is shorter than the arc. -/
 theorem norm_circleExp_sub_le (s t : ℝ) :
     ‖(Circle.exp s : ℂ) - Circle.exp t‖ ≤ |s - t| := by
   have h : (Circle.exp s : ℂ) - Circle.exp t =
@@ -94,6 +226,7 @@ theorem norm_circleExp_sub_le (s t : ℝ) :
   rw [h, norm_mul, Circle.norm_coe, one_mul]
   exact Real.norm_exp_I_mul_ofReal_sub_one_le
 
+/-- **Jordan's inequality** for chords: a chord is at least `2 / π` times the shorter arc. -/
 theorem abs_le_norm_circleExp_sub_one {t : ℝ} (ht : |t| ≤ π) :
     2 / π * |t| ≤ ‖(Circle.exp t : ℂ) - 1‖ := by
   rw [Circle.coe_exp, mul_comm (t : ℂ), Complex.norm_exp_I_mul_ofReal_sub_one, norm_mul,
@@ -106,10 +239,149 @@ theorem abs_le_norm_circleExp_sub_one {t : ℝ} (ht : |t| ≤ π) :
   rw [h2] at this
   linarith
 
+/-- Each point of the circle is a rotation of any other one by an angle at most `π`. -/
 theorem exists_eq_mul_circleExp (z w : Circle) :
     ∃ t : ℝ, |t| ≤ π ∧ z = w * Circle.exp t := by
   refine ⟨Complex.arg (z / w : Circle), Complex.abs_arg_le_pi _, ?_⟩
   rw [Circle.exp_arg, mul_div_cancel]
+
+/-- A point at distance at most `δ` of `z` is `z e^{it}` with `|t| ≤ π δ / 2`. -/
+theorem exists_eq_mul_circleExp_of_norm_le {z w : Circle} {δ : ℝ}
+    (h : ‖(z : ℂ) - w‖ ≤ δ) : ∃ t : ℝ, |t| ≤ π / 2 * δ ∧ w = z * Circle.exp t := by
+  obtain ⟨t, ht, rfl⟩ := exists_eq_mul_circleExp w z
+  refine ⟨t, ?_, rfl⟩
+  have h1 : ‖(z : ℂ) - (z * Circle.exp t : Circle)‖ = ‖(Circle.exp t : ℂ) - 1‖ := by
+    rw [Circle.coe_mul, ← mul_one_sub, norm_mul, Circle.norm_coe, one_mul, norm_sub_rev]
+  have h2 := (abs_le_norm_circleExp_sub_one ht).trans (h1 ▸ h)
+  have h3 := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ π / 2)
+  rwa [← mul_assoc, show π / 2 * (2 / π) = 1 by field_simp, one_mul] at h3
+
+/-! ## Roots of unity -/
+
+/-- `e^{2πik/N}` depends only on the class of `k` modulo `N`. -/
+theorem circleExp_two_pi_mul_div_emod {N : ℕ} (hN : N ≠ 0) (k : ℤ) :
+    Circle.exp (2 * π * ((k % (N : ℤ) : ℤ) : ℝ) / N) = Circle.exp (2 * π * k / N) := by
+  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  rw [Circle.exp_eq_exp]
+  refine ⟨-(k / (N : ℤ)), ?_⟩
+  have h : (((k % (N : ℤ) : ℤ)) : ℝ) = k - N * ((k / (N : ℤ) : ℤ) : ℝ) := by
+    exact_mod_cast Int.emod_def k N
+  rw [h]
+  push_cast
+  field_simp
+  ring
+
+/-- Two different roots of unity of order `N` are at distance at least `4 / N`. -/
+theorem four_div_le_norm_circleExp_sub {N : ℕ} (hN : 0 < N) {a b : ℤ}
+    (hab : ¬ (N : ℤ) ∣ a - b) :
+    4 / (N : ℝ) ≤ ‖(Circle.exp (2 * π * a / N) : ℂ) - Circle.exp (2 * π * b / N)‖ := by
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  set d : ℤ := (a - b).bmod N with hd
+  have hd0 : d ≠ 0 := fun h ↦ hab (Int.dvd_of_bmod_eq_zero h)
+  have hd1 : (1 : ℝ) ≤ |(d : ℝ)| := by exact_mod_cast Int.one_le_abs hd0
+  have hd2 : 2 * |(d : ℝ)| ≤ N := by
+    have h1 := Int.le_bmod (x := a - b) hN
+    have h2 := Int.bmod_lt (x := a - b) hN
+    have h3 : 2 * |d| ≤ (N : ℤ) := by
+      rw [← hd] at h1 h2
+      rcases abs_cases d with h | h <;> omega
+    exact_mod_cast h3
+  obtain ⟨m, hm⟩ : (N : ℤ) ∣ a - b - d := Int.dvd_self_sub_bmod
+  set t : ℝ := 2 * π * d / N with ht
+  have hsplit : Circle.exp (2 * π * a / N) = Circle.exp (2 * π * b / N) * Circle.exp t := by
+    rw [← Circle.exp_add, Circle.exp_eq_exp]
+    refine ⟨m, ?_⟩
+    have h : (a : ℝ) - b - d = N * m := by exact_mod_cast hm
+    rw [ht]
+    field_simp
+    linear_combination h
+  have habs : |t| = 2 * π * |(d : ℝ)| / N := by
+    rw [ht, abs_div, abs_mul, abs_of_pos Real.two_pi_pos, abs_of_pos hN']
+  have htπ : |t| ≤ π := by
+    rw [habs, div_le_iff₀ hN']
+    nlinarith [Real.pi_pos]
+  have h1 := abs_le_norm_circleExp_sub_one htπ
+  have h2 : ‖(Circle.exp (2 * π * a / N) : ℂ) - Circle.exp (2 * π * b / N)‖
+      = ‖(Circle.exp t : ℂ) - 1‖ := by
+    rw [hsplit, Circle.coe_mul, ← mul_sub_one, norm_mul, Circle.norm_coe, one_mul]
+  have h3 : 2 / π * |t| = 4 * |(d : ℝ)| / N := by
+    rw [habs]
+    field_simp
+    ring
+  rw [h2]
+  refine le_trans ?_ h1
+  rw [h3]
+  gcongr
+  linarith
+
+/-- The `l`-th root of unity of order `K + 1`. -/
+def unityRoot (K l : ℕ) : Circle := Circle.exp (2 * π * l / (K + 1))
+
+/-- The points of `rootsFamily M` are the roots of unity. -/
+theorem rootsFamily_pt (M : ℕ → ℕ) (n : ℕ) (j : Fin (M n + 1)) :
+    (rootsFamily M).pt n j = unityRoot (M n) j := rfl
+
+/-- The roots of unity are the powers of the first one. -/
+theorem coe_unityRoot (K l : ℕ) :
+    (unityRoot K l : ℂ) = Complex.exp (2 * π * Complex.I / (K + 1 : ℕ)) ^ l := by
+  rw [unityRoot, Circle.coe_exp, ← Complex.exp_natCast_mul]
+  congr 1
+  push_cast
+  ring
+
+/-- `unityRoot K l` is a root of unity of order `K + 1`. -/
+theorem coe_unityRoot_pow_succ (K l : ℕ) : (unityRoot K l : ℂ) ^ (K + 1) = 1 := by
+  rw [coe_unityRoot, ← pow_mul, mul_comm l, pow_mul,
+    (Complex.isPrimitiveRoot_exp _ K.succ_ne_zero).pow_eq_one, one_pow]
+
+/-- The `a`-th power of the `b`-th root is the `b`-th power of the `a`-th one. -/
+theorem coe_unityRoot_pow_comm (K a b : ℕ) :
+    (unityRoot K a : ℂ) ^ b = (unityRoot K b : ℂ) ^ a := by
+  rw [coe_unityRoot, coe_unityRoot, pow_right_comm]
+
+/-- Two different roots of unity of order `K + 1` are at distance at least `4 / (K + 1)`. -/
+theorem le_norm_unityRoot_sub (K : ℕ) {j k : Fin (K + 1)} (h : j ≠ k) :
+    4 / (K + 1 : ℝ) ≤ ‖(unityRoot K j : ℂ) - unityRoot K k‖ := by
+  have hndvd : ¬ ((K + 1 : ℕ) : ℤ) ∣ (j : ℕ) - (k : ℕ) := fun hd ↦ by
+    have hj := j.isLt
+    have hk := k.isLt
+    have h0 := Int.eq_zero_of_abs_lt_dvd hd (abs_lt.2 ⟨by omega, by omega⟩)
+    exact h (Fin.ext (by omega))
+  simpa [unityRoot] using four_div_le_norm_circleExp_sub K.succ_pos hndvd
+
+/-- The roots of unity of order `K + 1` are different. -/
+theorem unityRoot_injective (K : ℕ) : Function.Injective fun j : Fin (K + 1) ↦ unityRoot K j := by
+  intro j k h
+  by_contra hjk
+  have h1 := le_norm_unityRoot_sub K hjk
+  rw [show unityRoot K j = unityRoot K k from h, sub_self, norm_zero] at h1
+  exact h1.not_gt (by positivity)
+
+/-- The orthogonality of the characters of the group of the roots of unity. -/
+theorem sum_unityRoot_pow_mul_conj {K a b : ℕ} (ha : a ≤ K) (hb : b ≤ K) :
+    ∑ j : Fin (K + 1), (unityRoot K j : ℂ) ^ a * (starRingEnd ℂ) ((unityRoot K j : ℂ) ^ b)
+      = if a = b then (K + 1 : ℂ) else 0 := by
+  set ζ := Complex.exp (2 * π * Complex.I / (K + 1 : ℕ)) with hζdef
+  have hζ : IsPrimitiveRoot ζ (K + 1) := Complex.isPrimitiveRoot_exp _ K.succ_ne_zero
+  have hζ0 : ζ ≠ 0 := Complex.exp_ne_zero _
+  set w := ζ ^ ((a : ℤ) - b) with hw
+  have hterm (j : Fin (K + 1)) :
+      (unityRoot K j : ℂ) ^ a * (starRingEnd ℂ) ((unityRoot K j : ℂ) ^ b) = w ^ (j : ℕ) := by
+    rw [map_pow, ← Circle.coe_inv_eq_conj, Circle.coe_inv, coe_unityRoot, ← hζdef, hw,
+      zpow_sub₀ hζ0, zpow_natCast, zpow_natCast, div_pow, inv_pow, ← div_eq_mul_inv,
+      ← pow_mul, ← pow_mul, ← pow_mul, ← pow_mul, mul_comm a, mul_comm b]
+  rw [Finset.sum_congr rfl fun j _ ↦ hterm j, Fin.sum_univ_eq_sum_range (w ^ ·)]
+  split_ifs with hab
+  · simp [hw, hab]
+  · have hw1 : w ≠ 1 := by
+      rw [hw, Ne, hζ.zpow_eq_one_iff_dvd]
+      intro hdvd
+      have := Int.eq_zero_of_abs_lt_dvd hdvd (abs_lt.2 ⟨by omega, by omega⟩)
+      omega
+    have hwN : w ^ (K + 1) = 1 := by
+      rw [hw, ← zpow_natCast, ← zpow_mul, mul_comm, zpow_mul, zpow_natCast, hζ.pow_eq_one,
+        one_zpow]
+    rw [geom_sum_eq hw1, hwN, sub_self, zero_div]
 
 /-! ## Points in an arc -/
 
@@ -117,16 +389,19 @@ theorem exists_eq_mul_circleExp (z w : Circle) :
 def arcCard {ι : Type} (z : ι → Circle) (x L : ℝ) : ℕ :=
   Nat.card {j : ι // ∃ t ∈ Ioo x (x + L), Circle.exp t = z j}
 
+/-- `arcCount` counts the points of the generation in the arc. -/
 theorem arcCount_eq_arcCard (Z : TriangularFamily) (n : ℕ) (x L : ℝ) :
     Z.arcCount n x L = arcCard (Z.pt n) x L := by
   rfl
 
+/-- A longer arc contains more points. -/
 theorem arcCard_mono {ι : Type} [Finite ι] (z : ι → Circle) {x L x' L' : ℝ} (hx : x' ≤ x)
     (hL : x + L ≤ x' + L') : arcCard z x L ≤ arcCard z x' L' := by
   refine Nat.card_le_card_of_injective
     (Subtype.map id fun j ⟨t, ht, e⟩ ↦ ⟨t, Ioo_subset_Ioo hx hL ht, e⟩) ?_
   exact Subtype.map_injective _ Function.injective_id
 
+/-- The number of points in an arc is periodic in the starting point. -/
 theorem arcCard_add_two_pi {ι : Type} (z : ι → Circle) (x L : ℝ) :
     arcCard z (x + 2 * π) L = arcCard z x L := by
   refine Nat.card_congr (Equiv.subtypeEquivRight fun j ↦ ⟨?_, ?_⟩)
@@ -179,7 +454,8 @@ theorem arcCard_le_mul {ι : Type} [Finite ι] {z : ι → Circle} {L L' A : ℝ
     _ ≤ ∑ _i ∈ Finset.range N, A := Finset.sum_le_sum fun i _ ↦ hA _
     _ = N * A := by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul]
 
-theorem arcCard_le_of_separated {ι : Type} [Finite ι] {z : ι → Circle} {δ L : ℝ} (hδ : 0 < δ)
+/-- An arc of length `L` contains at most `L / δ + 1` points of a `δ`-separated family. -/
+theorem arcCard_le_of_separated {ι : Type} {z : ι → Circle} {δ L : ℝ} (hδ : 0 < δ)
     (hz : ∀ j k, j ≠ k → δ ≤ ‖(z j : ℂ) - z k‖) (hL : 0 ≤ L) (x : ℝ) :
     (arcCard z x L : ℝ) ≤ L / δ + 1 := by
   have h (j : {j : ι // ∃ t ∈ Ioo x (x + L), Circle.exp t = z j}) := j.property
@@ -213,6 +489,7 @@ theorem arcCard_le_of_separated {ι : Type} [Finite ι] {z : ι → Circle} {δ 
       gcongr
       exact Nat.floor_le (div_nonneg hL hδ.le)
 
+/-- A `δ`-separated family on the circle has at most `2π / δ + 2` points. -/
 theorem card_le_of_separated {ι : Type} [Finite ι] {z : ι → Circle} {δ : ℝ} (hδ : 0 < δ)
     (hz : ∀ j k, j ≠ k → δ ≤ ‖(z j : ℂ) - z k‖) : (Nat.card ι : ℝ) ≤ 2 * π / δ + 2 := by
   have hsub : (univ : Set ι) ⊆
@@ -244,6 +521,82 @@ theorem card_le_of_separated {ι : Type} [Finite ι] {z : ι → Circle} {δ : �
   have h3 : (Nat.card ι : ℝ) ≤ arcCard z 0 (2 * π) + 1 := by exact_mod_cast hc
   linarith
 
+/-- An open arc of length `L ≤ 2π` contains at least `N L / 2π - 1` roots of unity of order `N`. -/
+theorem le_arcCount_rootsFamily (M : ℕ → ℕ) (n : ℕ) (x : ℝ) {L : ℝ}
+    (hL : L ≤ 2 * π) :
+    (M n + 1 : ℝ) * L / (2 * π) - 1 ≤ (rootsFamily M).arcCount n x L := by
+  set N : ℕ := M n + 1 with hNdef
+  have hN : (0 : ℝ) < N := by positivity
+  have hN0 : N ≠ 0 := Nat.succ_ne_zero _
+  have hNz : (0 : ℤ) < N := by positivity
+  set u : ℝ := x * N / (2 * π) with hu
+  set v : ℝ := (x + L) * N / (2 * π) with hv
+  have hvu : v - u = N * L / (2 * π) := by
+    rw [hu, hv]
+    ring
+  have hvuN : v - u ≤ N := by
+    rw [hvu, div_le_iff₀ Real.two_pi_pos]
+    exact mul_le_mul_of_nonneg_left hL hN.le
+  set s : Finset ℤ := Finset.Ioo ⌊u⌋ ⌈v⌉ with hs
+  have hmem : ∀ k ∈ s, u < k ∧ (k : ℝ) < v := fun k hk ↦ by
+    rw [hs, Finset.mem_Ioo] at hk
+    exact ⟨Int.floor_lt.1 hk.1, Int.lt_ceil.1 hk.2⟩
+  have hcard : v - u - 1 ≤ (s.card : ℝ) := by
+    have h1 : ⌈v⌉ - ⌊u⌋ - 1 ≤ (s.card : ℤ) := by
+      rw [hs, Int.card_Ioo]
+      exact Int.self_le_toNat _
+    have h2 : (⌈v⌉ : ℝ) - ⌊u⌋ - 1 ≤ (s.card : ℝ) := by exact_mod_cast h1
+    linarith [Int.le_ceil v, Int.floor_le u]
+  have hidx : ∀ k : ℤ, (k % (N : ℤ)).toNat < M n + 1 := fun k ↦ by
+    have h1 := Int.emod_lt_of_pos k hNz
+    have h2 := Int.emod_nonneg k hNz.ne'
+    omega
+  have hpt : ∀ k : ℤ, ∀ t : ℝ, t = 2 * π * k / N →
+      Circle.exp t = (rootsFamily M).pt n ⟨(k % (N : ℤ)).toNat, hidx k⟩ := fun k t ht ↦ by
+    have h3 : (((k % (N : ℤ)).toNat : ℕ) : ℝ) = ((k % (N : ℤ) : ℤ) : ℝ) := by
+      exact_mod_cast Int.toNat_of_nonneg (Int.emod_nonneg k hNz.ne')
+    have h4 : ((M n : ℝ) + 1) = N := by simp [hNdef]
+    simp only [rootsFamily, h3, h4, ht]
+    exact (circleExp_two_pi_mul_div_emod hN0 k).symm
+  have harc : ∀ k ∈ s, 2 * π * (k : ℝ) / N ∈ Ioo x (x + L) := fun k hk ↦ by
+    obtain ⟨h1, h2⟩ := hmem k hk
+    rw [hu, div_lt_iff₀ Real.two_pi_pos] at h1
+    rw [hv, lt_div_iff₀ Real.two_pi_pos] at h2
+    constructor
+    · rw [lt_div_iff₀ hN]
+      linarith
+    · rw [div_lt_iff₀ hN]
+      linarith
+  let g : s → {j : Fin ((rootsFamily M).m n + 1) //
+      ∃ t ∈ Ioo x (x + L), Circle.exp t = (rootsFamily M).pt n j} :=
+    fun k ↦ ⟨⟨((k : ℤ) % (N : ℤ)).toNat, hidx k⟩, _, harc k k.property, hpt k _ rfl⟩
+  have hg : Function.Injective g := by
+    intro k l hkl
+    have h1 : ((k : ℤ) % (N : ℤ)).toNat = ((l : ℤ) % (N : ℤ)).toNat :=
+      congrArg (fun w ↦ (w.val : ℕ)) hkl
+    have h2 : (k : ℤ) % (N : ℤ) = (l : ℤ) % (N : ℤ) := by
+      have h3 := Int.emod_nonneg (k : ℤ) hNz.ne'
+      have h4 := Int.emod_nonneg (l : ℤ) hNz.ne'
+      omega
+    obtain ⟨hk1, hk2⟩ := hmem k k.property
+    obtain ⟨hl1, hl2⟩ := hmem l l.property
+    have h5 : |(l : ℤ) - (k : ℤ)| < (N : ℤ) := by
+      have h6 : |((l : ℤ) : ℝ) - ((k : ℤ) : ℝ)| < N := by
+        rw [abs_lt]
+        constructor <;> linarith
+      exact_mod_cast h6
+    have h7 := Int.eq_zero_of_abs_lt_dvd (Int.ModEq.dvd h2) h5
+    exact Subtype.ext (by omega)
+  have hle := Nat.card_le_card_of_injective g hg
+  rw [Nat.card_eq_finsetCard] at hle
+  have hle' : (s.card : ℝ) ≤ (rootsFamily M).arcCount n x L := by exact_mod_cast hle
+  have hfin : (M n + 1 : ℝ) * L / (2 * π) = v - u := by
+    rw [hvu, hNdef]
+    push_cast
+    ring
+  rw [hfin]
+  exact hcard.trans hle'
+
 /-- A separated family satisfies `m_n ≤ C n` (p. 244). -/
 theorem TriangularFamily.IsSeparated.exists_card_le (hZ : Z.IsSeparated) :
     ∃ C : ℝ, 0 < C ∧ ∀ n : ℕ, (Z.m n + 1 : ℝ) ≤ C * (n + 1) := by
@@ -270,6 +623,16 @@ theorem TriangularFamily.IsSeparated.exists_arcCount_le (hZ : Z.IsSeparated) :
   have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hc := arcCard_le_of_separated (div_pos hε hn') (h n) (L := 1 / n) (by positivity) x
   rwa [show 1 / (n : ℝ) / (ε / n) = 1 / ε by field_simp] at hc
+
+/-- The points of a generation `n ≥ 1` of a separated family are different. -/
+theorem TriangularFamily.IsSeparated.injective_pt (hZ : Z.IsSeparated) {n : ℕ} (hn : 1 ≤ n) :
+    Function.Injective (Z.pt n) := by
+  obtain ⟨ε, hε, hsep⟩ := hZ
+  intro j k hjk
+  by_contra hne
+  have h := hsep n j k hne
+  rw [hjk, sub_self, norm_zero] at h
+  exact h.not_gt (div_pos hε (by exact_mod_cast hn))
 
 /-! ## Three facts used in several modules -/
 
@@ -494,6 +857,30 @@ theorem isMZ_iff_isMZPrinted (hp : 0 < p) :
 
 /-! ## The auxiliary polynomial -/
 
+/-- The sum of the first `k + 1` powers of `e^{iθ}` is large if `k |θ| ≤ 1 / 2`. -/
+private lemma half_le_norm_sum_exp_pow (k : ℕ) {θ : ℝ} (hkθ : (k : ℝ) * |θ| ≤ 1 / 2) :
+    ((k + 1 : ℕ) : ℝ) / 2 ≤ ‖∑ j ∈ Finset.range (k + 1), (Circle.exp θ : ℂ) ^ j‖ := by
+  have hsum : ‖(∑ j ∈ Finset.range (k + 1), (Circle.exp θ : ℂ) ^ j) - (k + 1 : ℕ)‖ ≤
+      (k + 1 : ℕ) * (1 / 2) := by
+    have h : (∑ j ∈ Finset.range (k + 1), (Circle.exp θ : ℂ) ^ j) - (k + 1 : ℕ) =
+        ∑ j ∈ Finset.range (k + 1), ((Circle.exp θ : ℂ) ^ j - 1) := by
+      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul, mul_one]
+    rw [h]
+    refine (norm_sum_le_of_le _ (n := fun _ ↦ (1 / 2 : ℝ)) fun j hj ↦ ?_).trans_eq
+      (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul])
+    have hj' : (j : ℝ) ≤ k := by exact_mod_cast Nat.le_of_lt_succ (Finset.mem_range.1 hj)
+    have he : (Circle.exp θ : ℂ) ^ j = Circle.exp (j * θ) := by
+      rw [Circle.coe_exp, Circle.coe_exp, ← Complex.exp_natCast_mul]
+      push_cast
+      ring_nf
+    have h1 := norm_circleExp_sub_le (j * θ) 0
+    rw [Circle.exp_zero, Circle.coe_one, sub_zero, abs_mul, Nat.abs_cast] at h1
+    rw [he]
+    exact h1.trans ((mul_le_mul_of_nonneg_right hj' (abs_nonneg _)).trans hkθ)
+  have := norm_sub_norm_le ((k + 1 : ℕ) : ℂ) (∑ j ∈ Finset.range (k + 1), (Circle.exp θ : ℂ) ^ j)
+  rw [Complex.norm_natCast, norm_sub_rev] at this
+  linarith
+
 /-- There is a polynomial `a` of degree at most `K`, bounded by `1` on the circle, with `a(1) = 1`,
 `|a| ≥ 1/4` on the arc `|θ| ≤ 1 / K`, and `∫ |a|^p ≤ 4π / (K + 1)` for all `p ≥ 1`. -/
 theorem exists_localizer (K : ℕ) :
@@ -531,66 +918,23 @@ theorem exists_localizer (K : ℕ) :
   · have hkθ : (k : ℝ) * |θ| ≤ 1 / 2 := by
       have h2 : (2 : ℝ) * k ≤ K := by exact_mod_cast (show 2 * k ≤ K by omega)
       nlinarith [mul_le_mul_of_nonneg_right h2 (abs_nonneg θ)]
-    have hsum : ‖D.eval (Circle.exp θ : ℂ) - (k + 1 : ℕ)‖ ≤ (k + 1 : ℕ) * (1 / 2) := by
-      have h : D.eval (Circle.exp θ : ℂ) - (k + 1 : ℕ) =
-          ∑ j ∈ Finset.range (k + 1), ((Circle.exp θ : ℂ) ^ j - 1) := by
-        rw [hDev, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
-          mul_one]
-      rw [h]
-      refine (norm_sum_le_of_le _ (n := fun _ ↦ (1 / 2 : ℝ)) fun j hj ↦ ?_).trans_eq
-        (by rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul])
-      have hj' : (j : ℝ) ≤ k := by
-        exact_mod_cast Nat.le_of_lt_succ (Finset.mem_range.1 hj)
-      have he : (Circle.exp θ : ℂ) ^ j = Circle.exp (j * θ) := by
-        rw [Circle.coe_exp, Circle.coe_exp, ← Complex.exp_natCast_mul]
-        push_cast
-        ring_nf
-      have h1 := norm_circleExp_sub_le (j * θ) 0
-      rw [Circle.exp_zero, Circle.coe_one, sub_zero, abs_mul, Nat.abs_cast] at h1
-      rw [he]
-      exact h1.trans ((mul_le_mul_of_nonneg_right hj' (abs_nonneg _)).trans hkθ)
-    have hdist : ‖c * D.eval (Circle.exp θ : ℂ) - 1‖ ≤ 1 / 2 := by
-      have h : c * D.eval (Circle.exp θ : ℂ) - 1 =
-          c * (D.eval (Circle.exp θ : ℂ) - (k + 1 : ℕ)) := by
-        rw [mul_sub, hc, inv_mul_cancel₀ (Nat.cast_ne_zero.2 k.succ_ne_zero)]
-      rw [h, norm_mul, hcn, inv_mul_le_iff₀ hk1]
-      exact hsum
     have hhalf : 1 / 2 ≤ ‖c * D.eval (Circle.exp θ : ℂ)‖ := by
-      have := norm_sub_norm_le (1 : ℂ) (c * D.eval (Circle.exp θ : ℂ))
-      rw [norm_one, norm_sub_rev] at this
-      linarith
+      rw [norm_mul, hcn, hDev, le_inv_mul_iff₀ hk1, mul_one_div]
+      exact half_le_norm_sum_exp_pow k hkθ
     rw [ha, norm_pow]
     nlinarith
   · have hDint : ∫ θ in (0 : ℝ)..2 * π, ‖D.eval (Circle.exp θ : ℂ)‖ ^ 2 =
         2 * π * (k + 1 : ℕ) := by
-      have hexp (θ : ℝ) : ((‖D.eval (Circle.exp θ : ℂ)‖ ^ 2 : ℝ) : ℂ) =
-          ∑ i ∈ Finset.range (k + 1), ∑ j ∈ Finset.range (k + 1),
-            (Circle.exp θ : ℂ) ^ ((i : ℤ) - j) := by
-        rw [Complex.ofReal_pow, ← Complex.mul_conj', hDev, map_sum, Finset.sum_mul_sum]
-        refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [map_pow, ← Circle.coe_inv_eq_conj, Circle.coe_inv, inv_pow,
-          zpow_sub₀ (Circle.coe_ne_zero _), zpow_natCast, zpow_natCast, div_eq_mul_inv]
-      have hint (m : ℤ) : IntervalIntegrable (fun θ : ℝ ↦ (Circle.exp θ : ℂ) ^ m)
-          volume 0 (2 * π) :=
-        (Continuous.zpow₀ (by fun_prop) m
-          fun _ ↦ Or.inl (Circle.coe_ne_zero _)).intervalIntegrable _ _
-      apply Complex.ofReal_injective
-      rw [← intervalIntegral.integral_ofReal]
-      simp only [hexp]
-      rw [intervalIntegral.integral_finsetSum fun i _ ↦ by
-        simpa only [Finset.sum_fn] using
-          IntervalIntegrable.sum (Finset.range (k + 1)) fun (j : ℕ) _ ↦ hint ((i : ℤ) - j)]
-      have hrow (i : ℕ) (hi : i ∈ Finset.range (k + 1)) :
-          ∫ θ in (0 : ℝ)..2 * π, ∑ j ∈ Finset.range (k + 1), (Circle.exp θ : ℂ) ^ ((i : ℤ) - j) =
-            2 * π := by
-        rw [intervalIntegral.integral_finsetSum fun j _ ↦ hint _]
-        simp only [integral_circleExp_zpow, sub_eq_zero, Nat.cast_inj]
-        rw [← Complex.ofReal_sum, Finset.sum_ite_eq, ite_eq_left hi]
-        push_cast
-        rfl
-      rw [Finset.sum_congr rfl hrow, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-      push_cast
-      ring
+      have hcoeff (j : ℕ) (hj : j ∈ Finset.range (k + 1)) : ‖D.coeff j‖ ^ 2 = 1 := by
+        rw [hD, finsetSum_coeff]
+        simp only [coeff_X_pow, Finset.sum_ite_eq, ite_eq_left hj, norm_one, one_pow]
+      have hdeg : D.natDegree < k + 1 := Nat.lt_succ_of_le <|
+        natDegree_sum_le_of_forall_le _ _ fun j hj ↦
+          (natDegree_X_pow_le j).trans (Nat.le_of_lt_succ (Finset.mem_range.1 hj))
+      have h := circlePow_two_eval hdeg
+      rw [Finset.sum_congr rfl hcoeff, Finset.sum_const, Finset.card_range, nsmul_eq_mul,
+        mul_one] at h
+      simpa only [circlePow, Real.rpow_two] using h
     have hle : circlePow p (((C c * D) ^ 2).eval ·) ≤
         ∫ θ in (0 : ℝ)..2 * π, ‖c‖ ^ 2 * ‖D.eval (Circle.exp θ : ℂ)‖ ^ 2 := by
       refine intervalIntegral.integral_mono_on Real.two_pi_pos.le

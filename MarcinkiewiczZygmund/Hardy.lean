@@ -20,7 +20,9 @@ Lemma 6, Lemma 7 and Corollary 8.
   inequality in `s`, from that of `|g|^p` for `g w = e^{aw/p} f (e^w)`; a continuous function with
   this property is convex.  Monotonicity and logarithmic convexity follow.
 * Dilations with radius at least `1` are reduced to radius at most `1` with `Polynomial.reflect`,
-  without conjugating the coefficients.
+  without conjugating the coefficients. For `p = ∞` this is
+  `norm_eval_le_mul_pow_of_forall_circle`.
+* `annulus_ae_eq` and `isCompact_annulus` are also used in the proof of Theorem 9.
 -/
 
 @[expose] public noncomputable section
@@ -34,9 +36,7 @@ variable {p R : ℝ} {f : ℂ → ℂ}
 
 /-! ## Auxiliary facts -/
 
-private theorem circleMap_zero_eq (r θ : ℝ) : circleMap 0 r θ = r * (Circle.exp θ : ℂ) := by
-  rw [circleMap_zero, Circle.coe_exp]
-
+/-- The modulus of `r z` for `z` on the circle. -/
 private theorem norm_mul_circle {r : ℝ} (hr : 0 ≤ r) (z : Circle) : ‖(r : ℂ) * z‖ = r := by
   rw [norm_mul, Circle.norm_coe, mul_one, Complex.norm_real, Real.norm_of_nonneg hr]
 
@@ -51,7 +51,7 @@ private theorem circlePow_zero_le (hp : 0 < p) (hf : DifferentiableOn ℂ f (bal
     (hf.analyticOnNhd isOpen_ball).mono hsub
   have h := han.norm_rpow_le_circleAverage hp.le
   rw [Real.circleAverage_def, smul_eq_mul, le_inv_mul_iff₀ Real.two_pi_pos] at h
-  simp only [circleMap_zero_eq] at h
+  simp only [circleMap_zero_eq_mul_circleExp] at h
   have h0 : circlePow p (fun z ↦ f ((0 : ℝ) * z)) = 2 * π * ‖f 0‖ ^ p := by
     simp [circlePow]
   rw [h0]
@@ -157,6 +157,24 @@ private theorem convexOn_of_le_average {H : ℝ → ℝ} {L : ℝ} (hc : Continu
   subst ha'
   linarith
 
+/-- The integrals of a function continuous in a left half plane, over the vertical segments of
+length `2π`, depend continuously on the abscissa. -/
+private theorem continuousOn_integral_vertical {U : ℂ → ℝ} {L : ℝ}
+    (hU : ContinuousOn U {w : ℂ | w.re < L}) :
+    ContinuousOn (fun s : ℝ ↦ ∫ θ in (0 : ℝ)..2 * π, U (s + θ * Complex.I)) (Iio L) := by
+  intro s₀ hs₀
+  obtain ⟨s₁, h01, h1⟩ := exists_between (show s₀ < L from hs₀)
+  have hV : Continuous fun q : ℝ × ℝ ↦ U ((min q.1 s₁ : ℝ) + q.2 * Complex.I) := by
+    refine hU.comp_continuous (by fun_prop) fun q ↦ ?_
+    simpa using Or.inr h1
+  have hW : Continuous fun s : ℝ ↦
+      ∫ θ in (0 : ℝ)..2 * π, U ((min s s₁ : ℝ) + θ * Complex.I) :=
+    intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+      (f := fun s θ : ℝ ↦ U ((min s s₁ : ℝ) + θ * Complex.I)) hV _ _
+  refine (hW.continuousAt.congr ?_).continuousWithinAt
+  filter_upwards [Iio_mem_nhds h01] with s hs
+  rw [min_eq_left (le_of_lt hs)]
+
 /-- The weighted means `s ↦ e^{as} ∫ |f(e^s e^{iθ})|^p dθ` are convex. -/
 private theorem convexOn_exp_mul_circlePow (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R))
     (hR : 0 < R) (a : ℝ) :
@@ -200,19 +218,8 @@ private theorem convexOn_exp_mul_circlePow (hp : 0 < p) (hf : DifferentiableOn �
       simp only [hUval, Circle.periodic_exp θ]
     rw [intervalIntegral.integral_comp_add_right (fun θ : ℝ ↦ U (x + θ * Complex.I)) c,
       hHU, zero_add, add_comm (2 * π) c, hP.intervalIntegral_add_eq c 0, zero_add]
-  have hHc : ContinuousOn H (Iio (Real.log R)) := by
-    intro s₀ hs₀
-    obtain ⟨s₁, h01, h1⟩ := exists_between (show s₀ < Real.log R from hs₀)
-    have hV : Continuous fun q : ℝ × ℝ ↦ U ((min q.1 s₁ : ℝ) + q.2 * Complex.I) := by
-      refine hUc.comp_continuous (by fun_prop) fun q ↦ ?_
-      simpa using Or.inr h1
-    have hW : Continuous fun s : ℝ ↦
-        ∫ θ in (0 : ℝ)..2 * π, U ((min s s₁ : ℝ) + θ * Complex.I) :=
-      intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
-        (f := fun s θ : ℝ ↦ U ((min s s₁ : ℝ) + θ * Complex.I)) hV _ _
-    refine (hW.continuousAt.congr ?_).continuousWithinAt
-    filter_upwards [Iio_mem_nhds h01] with s hs
-    rw [hHU, min_eq_left (le_of_lt hs)]
+  have hHc : ContinuousOn H (Iio (Real.log R)) :=
+    (continuousOn_integral_vertical hUc).congr fun s _ ↦ hHU s
   refine convexOn_of_le_average hHc fun s ρ hρ hsρ ↦ ?_
   have hre : ∀ θ φ : ℝ, (circleMap (s + θ * Complex.I) ρ φ).re = s + ρ * Real.cos φ := by
     intro θ φ
@@ -322,6 +329,20 @@ theorem lemma6_monotoneOn (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R)) 
     linarith
   simpa only [hH, Real.exp_log h0, Real.exp_log hr'0] using key
 
+/-- A number whose weighted values are bounded by `K e^{a (x + c)}`, `c ≠ 0`, for all weights `a`
+is not positive. -/
+private theorem nonpos_of_forall_exp_mul_le {I x c K : ℝ} (hc : c ≠ 0)
+    (h : ∀ a : ℝ, Real.exp (a * x) * I ≤ K * Real.exp (a * (x + c))) : I ≤ 0 := by
+  have h' : ∀ y : ℝ, I ≤ K * Real.exp y := by
+    intro y
+    have h2 := h (y / c)
+    have h3 : y / c * (x + c) = y / c * x + y := by field_simp
+    rw [h3, Real.exp_add, mul_left_comm] at h2
+    exact le_of_mul_le_mul_left h2 (Real.exp_pos _)
+  have htend : Tendsto (fun y ↦ K * Real.exp y) atBot (𝓝 0) := by
+    simpa using Real.tendsto_exp_atBot.const_mul K
+  exact ge_of_tendsto' htend h'
+
 /-- **Lemma 6** (Hardy), convexity: `log ∫₀^{2π} |f(re^{iθ})|^p dθ` is a convex function of
 `log r`. -/
 theorem lemma6_logConvex (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R)) {r₀ r₁ t : ℝ}
@@ -366,23 +387,11 @@ theorem lemma6_logConvex (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R)) {
       (by linarith : (0 : ℝ) ≤ 1 - t) ht0.le (by ring)
   have hrpow : 0 ≤ I s₀ ^ (1 - t) * I s₁ ^ t :=
     mul_nonneg (Real.rpow_nonneg (hnn _) _) (Real.rpow_nonneg (hnn _) _)
-  -- If one of the two means vanishes, then so does the mean at `s`.
-  have hvanish : ∀ c K : ℝ, c ≠ 0 → (∀ a : ℝ, Real.exp (a * s) * I s ≤
-      K * Real.exp (a * (s + c))) → I s ≤ 0 := by
-    intro c K hc h
-    have h' : ∀ x : ℝ, I s ≤ K * Real.exp x := by
-      intro x
-      have h2 := h (x / c)
-      have h3 : x / c * (s + c) = x / c * s + x := by field_simp
-      rw [h3, Real.exp_add, mul_left_comm] at h2
-      exact le_of_mul_le_mul_left h2 (Real.exp_pos _)
-    have htend : Tendsto (fun x ↦ K * Real.exp x) atBot (𝓝 0) := by
-      simpa using Real.tendsto_exp_atBot.const_mul K
-    exact ge_of_tendsto' htend h'
   have hd : s₁ - s₀ ≠ 0 := sub_ne_zero.2 hs01.symm
   rcases (hnn (fun z ↦ f (Real.exp s₀ * z))).eq_or_lt with h00 | h00
   · change 0 = I s₀ at h00
-    refine le_trans (hvanish (s₁ - s) (t * I s₁) ?_ fun a ↦ ?_) hrpow
+    refine le_trans (nonpos_of_forall_exp_mul_le (x := s) (c := s₁ - s) (K := t * I s₁) ?_
+      fun a ↦ ?_) hrpow
     · have : s₁ - s = (1 - t) * (s₁ - s₀) := by rw [hs]; ring
       rw [this]
       exact mul_ne_zero (by linarith) hd
@@ -391,7 +400,8 @@ theorem lemma6_logConvex (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R)) {
       ring
   rcases (hnn (fun z ↦ f (Real.exp s₁ * z))).eq_or_lt with h10 | h10
   · change 0 = I s₁ at h10
-    refine le_trans (hvanish (s₀ - s) ((1 - t) * I s₀) ?_ fun a ↦ ?_) hrpow
+    refine le_trans (nonpos_of_forall_exp_mul_le (x := s) (c := s₀ - s) (K := (1 - t) * I s₀) ?_
+      fun a ↦ ?_) hrpow
     · have : s₀ - s = -(t * (s₁ - s₀)) := by rw [hs]; ring
       rw [this]
       exact neg_ne_zero.2 (mul_ne_zero ht0.ne' hd)
@@ -426,18 +436,7 @@ theorem lemma6_logConvex (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 R)) {
   rw [e2, Real.exp_sub, Real.exp_log hK0, le_div_iff₀ (Real.exp_pos _), mul_comm]
   exact h'
 
-/-- The reflected polynomial controls `q` outside the unit disc. -/
-private theorem eval_eq_eval_reflect {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) {x : ℂ}
-    (hx : x ≠ 0) : q.eval x = (q.reflect n).eval x⁻¹ * x ^ n := by
-  have := invertibleOfNonzero hx
-  have h := eval₂_reflect_mul_pow (RingHom.id ℂ) x n q hq
-  rwa [invOf_eq_inv, eval₂_id, eval₂_id, eq_comm] at h
-
-private theorem norm_eval_eq_norm_eval_reflect {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n)
-    (z : Circle) : ‖(q.reflect n).eval ((z : ℂ)⁻¹)‖ = ‖q.eval (z : ℂ)‖ := by
-  rw [eval_eq_eval_reflect hq z.coe_ne_zero, norm_mul, norm_pow, Circle.norm_coe, one_pow,
-    mul_one]
-
+/-- A polynomial is differentiable on every set. -/
 private theorem differentiableOn_eval (q : ℂ[X]) (s : Set ℂ) :
     DifferentiableOn ℂ (fun z ↦ q.eval z) s :=
   q.differentiable.differentiableOn
@@ -456,7 +455,7 @@ theorem circlePow_dilate_le (hp : 0 < p) {n : ℕ} {q : ℂ[X]} (hq : q.natDegre
     have hx : (r : ℂ) * Circle.exp θ ≠ 0 :=
       mul_ne_zero (Complex.ofReal_ne_zero.2 hr0.ne') (Circle.coe_ne_zero _)
     simp only [Circle.coe_one, one_mul]
-    rw [eval_eq_eval_reflect hq hx, norm_mul, norm_pow, norm_mul_circle hr0.le,
+    rw [eval_eq_eval_reflect_mul_pow hq hx, norm_mul, norm_pow, norm_mul_circle hr0.le,
       Real.mul_rpow (norm_nonneg _) (by positivity), mul_comm, mul_inv, Complex.ofReal_inv]
   have h2 : circlePow p (fun z ↦ q'.eval ((r⁻¹ : ℝ) * z)) ≤ circlePow p (q.eval ·) := by
     have hmono := lemma6_monotoneOn (R := 2) hp (differentiableOn_eval q' _)
@@ -467,10 +466,11 @@ theorem circlePow_dilate_le (hp : 0 < p) {n : ℕ} {q : ℂ[X]} (hq : q.natDegre
     simp only [Complex.ofReal_one, one_mul]
     rw [← circlePow_mul_inv p (fun z ↦ q'.eval z) 1]
     simp only [circlePow, Circle.coe_one, one_mul, hq',
-      norm_eval_eq_norm_eval_reflect hq]
+      norm_eval_reflect_inv hq]
   rw [h1]
   exact mul_le_mul_of_nonneg_left h2 (by positivity)
 
+/-- `r ^ n ≤ e` for `r ≤ 1 + 1 / n`. -/
 private theorem pow_le_exp_one {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr0 : 0 ≤ r)
     (hr : r ≤ (n + 1) / n) : r ^ n ≤ Real.exp 1 := by
   have hn0 : (n : ℝ) ≠ 0 := by positivity
@@ -481,6 +481,7 @@ private theorem pow_le_exp_one {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr0 : 0 ≤ r
   calc r ^ n ≤ Real.exp (1 / n) ^ n := pow_le_pow_left₀ hr0 h n
     _ = Real.exp 1 := by rw [← Real.exp_natCast_mul, mul_one_div_cancel hn0]
 
+/-- Dilations with radius at most `1 + 1 / n` increase the norm by at most `e`. -/
 private theorem circlePow_dilate_le_exp (hp : 0 < p) {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]}
     (hq : q.natDegree ≤ n) {r : ℝ} (hr0 : 0 ≤ r) (hr : r ≤ (n + 1) / n) :
     circlePow p (fun z ↦ q.eval (r * z)) ≤ Real.exp p * circlePow p (q.eval ·) := by
@@ -495,6 +496,7 @@ private theorem circlePow_dilate_le_exp (hp : 0 < p) {n : ℕ} (hn : 1 ≤ n) {q
     rw [← Real.exp_one_rpow p]
     exact Real.rpow_le_rpow (by positivity) (pow_le_exp_one hn hr0 hr) hp.le
 
+/-- The radii of Lemma 7 are stable under inversion. -/
 private theorem inv_radius_le {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr : (n : ℝ) / (n + 1) ≤ r) :
     0 < r ∧ r⁻¹ ≤ (n + 1) / n := by
   have : (0 : ℝ) < n := by positivity
@@ -502,15 +504,6 @@ private theorem inv_radius_le {n : ℕ} (hn : 1 ≤ n) {r : ℝ} (hr : (n : ℝ)
   refine ⟨h.trans_le hr, ?_⟩
   rw [← inv_div]
   exact inv_anti₀ h hr
-
-private theorem eval_comp_C_mul_X (q : ℂ[X]) (c x : ℂ) :
-    (q.comp (C c * X)).eval x = q.eval (c * x) := by
-  simp
-
-private theorem natDegree_comp_C_mul_X_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) (c : ℂ) :
-    (q.comp (C c * X)).natDegree ≤ n := by
-  refine natDegree_comp_le.trans ((Nat.mul_le_mul hq ?_).trans (mul_one n).le)
-  exact (natDegree_C_mul_le _ _).trans natDegree_X_le
 
 /-- **Lemma 7**, `0 < p < ∞`: the norms of `q` on the circles of radii between `n / (n + 1)` and
 `(n + 1) / n` are comparable, with constant `e`. -/
@@ -527,12 +520,14 @@ theorem lemma7 (hp : 0 < p) {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.natDeg
       (show r ∈ Ico (0 : ℝ) (r + 1) from ⟨hr0.le, by linarith⟩) h1
     simp only [Complex.ofReal_one, one_mul] at hmono
     exact hmono.trans (le_mul_of_one_le_left (circlePow_nonneg _ _) (Real.one_le_exp hp.le))
-  · have h := circlePow_dilate_le_exp hp hn (natDegree_comp_C_mul_X_le hq (r : ℂ))
+  · have h := circlePow_dilate_le_exp hp hn ((natDegree_comp_C_mul_X_le q (r : ℂ)).trans hq)
       (inv_nonneg.2 hr0.le) hrinv
     have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr0.ne'
-    simp only [eval_comp_C_mul_X, Complex.ofReal_inv, mul_inv_cancel_left₀ hr'] at h
+    simp only [eval_comp, eval_mul, eval_C, eval_X, Complex.ofReal_inv,
+      mul_inv_cancel_left₀ hr'] at h
     exact h
 
+/-- **Lemma 7**, `p = ∞`, the upper bound. -/
 private theorem iSup_dilate_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.natDegree ≤ n) {r : ℝ}
     (hr0 : 0 ≤ r) (hr : r ≤ (n + 1) / n) :
     (⨆ z : Circle, ‖q.eval (r * z : ℂ)‖) ≤ Real.exp 1 * ⨆ z : Circle, ‖q.eval (z : ℂ)‖ := by
@@ -540,32 +535,16 @@ private theorem iSup_dilate_le {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.nat
   have hbdd : BddAbove (range fun z : Circle ↦ ‖q.eval (z : ℂ)‖) :=
     (isCompact_range (by fun_prop)).bddAbove
   have hS0 : 0 ≤ S := Real.iSup_nonneg fun _ ↦ norm_nonneg _
-  -- the maximum principle in the closed unit disc
-  have hmax : ∀ (g : ℂ[X]) (M : ℝ), (∀ z : Circle, ‖g.eval (z : ℂ)‖ ≤ M) →
-      ∀ x : ℂ, ‖x‖ ≤ 1 → ‖g.eval x‖ ≤ M := by
-    intro g M hg x hx
-    refine Complex.norm_le_of_forall_mem_frontier_norm_le (U := ball (0 : ℂ) 1)
-      isBounded_ball g.differentiable.diffContOnCl (fun w hw ↦ ?_) ?_
-    · rw [frontier_ball _ one_ne_zero] at hw
-      exact hg ⟨w, hw⟩
-    · rwa [closure_ball _ one_ne_zero, mem_closedBall_zero_iff]
+  have hbound : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ≤ S := le_ciSup hbdd
   refine ciSup_le fun z ↦ ?_
   rcases le_total r 1 with h1 | h1
-  · refine (hmax q S (fun w ↦ le_ciSup hbdd w) _ ?_).trans
+  · refine (norm_eval_le_of_forall_circle hbound ?_).trans
       (le_mul_of_one_le_left hS0 (Real.one_le_exp zero_le_one))
     rwa [norm_mul_circle hr0]
-  · have hr' : 0 < r := by linarith
-    have hx : (r : ℂ) * z ≠ 0 :=
-      mul_ne_zero (Complex.ofReal_ne_zero.2 hr'.ne') z.coe_ne_zero
-    have h := hmax (q.reflect n) S (fun w ↦ by
-      have h' := norm_eval_eq_norm_eval_reflect hq w⁻¹
-      rw [Circle.coe_inv, inv_inv] at h'
-      rw [h', ← Circle.coe_inv]
-      exact le_ciSup hbdd w⁻¹) ((r : ℂ) * z)⁻¹ (by
-        rw [norm_inv, norm_mul_circle hr0]
-        exact inv_le_one_of_one_le₀ h1)
-    rw [eval_eq_eval_reflect hq hx, norm_mul, norm_pow, norm_mul_circle hr0, mul_comm]
-    exact mul_le_mul (pow_le_exp_one hn hr0 hr) h (norm_nonneg _) (Real.exp_pos _).le
+  · refine (norm_eval_le_mul_pow_of_forall_circle hq hbound ?_).trans ?_
+    · rwa [norm_mul_circle hr0]
+    rw [norm_mul_circle hr0, mul_comm]
+    exact mul_le_mul_of_nonneg_right (pow_le_exp_one hn hr0 hr) hS0
 
 /-- **Lemma 7**, `p = ∞`. -/
 theorem lemma7_sup {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.natDegree ≤ n) {r : ℝ}
@@ -576,11 +555,53 @@ theorem lemma7_sup {n : ℕ} (hn : 1 ≤ n) {q : ℂ[X]} (hq : q.natDegree ≤ n
   obtain ⟨hr0, hrinv⟩ := inv_radius_le hn hr.1
   refine ⟨?_, iSup_dilate_le hn hq hr0.le hr.2⟩
   rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _)]
-  have h := iSup_dilate_le hn (natDegree_comp_C_mul_X_le hq (r : ℂ))
+  have h := iSup_dilate_le hn ((natDegree_comp_C_mul_X_le q (r : ℂ)).trans hq)
     (inv_nonneg.2 hr0.le) hrinv
   have hr' : (r : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hr0.ne'
-  simp only [eval_comp_C_mul_X, Complex.ofReal_inv, mul_inv_cancel_left₀ hr'] at h
+  simp only [eval_comp, eval_mul, eval_C, eval_X, Complex.ofReal_inv,
+    mul_inv_cancel_left₀ hr'] at h
   exact h
+
+/-- A closed annulus centred at `0` is compact. -/
+theorem isCompact_annulus (a b : ℝ) : IsCompact {z : ℂ | a ≤ ‖z‖ ∧ ‖z‖ ≤ b} :=
+  (isCompact_closedBall (0 : ℂ) b).of_isClosed_subset
+    ((isClosed_le continuous_const continuous_norm).inter
+      (isClosed_le continuous_norm continuous_const))
+    fun z hz ↦ by simpa using hz.2
+
+/-- The boundary of an annulus is a null set. -/
+theorem annulus_ae_eq (a b : ℝ) :
+    ({z : ℂ | a < ‖z‖ ∧ ‖z‖ < b} : Set ℂ) =ᵐ[volume] {z : ℂ | a ≤ ‖z‖ ∧ ‖z‖ ≤ b} := by
+  have hs : ∀ r : ℝ, ∀ᵐ z : ℂ, ‖z‖ ≠ r := by
+    intro r
+    have h : volume (sphere (0 : ℂ) r) = 0 := Measure.addHaar_sphere _ _ _
+    filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with z hz
+    simpa using hz
+  refine Filter.eventuallyEqSet_iff.2 ?_
+  filter_upwards [hs a, hs b] with z h1 h2
+  exact ⟨fun h ↦ ⟨h.1.le, h.2.le⟩,
+    fun h ↦ ⟨lt_of_le_of_ne h.1 h1.symm, lt_of_le_of_ne h.2 h2⟩⟩
+
+/-- The integral of `|q|^p` over an annulus in polar coordinates. -/
+private theorem setIntegral_annulus_norm_eval_rpow (hp : 0 ≤ p) (q : ℂ[X]) {a b : ℝ} (ha : 0 ≤ a)
+    (hab : a ≤ b) :
+    ∫ z in {z : ℂ | a < ‖z‖ ∧ ‖z‖ < b}, ‖q.eval z‖ ^ p =
+      ∫ r in a..b, r * circlePow p (fun z ↦ q.eval (r * z)) := by
+  set g : ℂ → ℝ := fun z ↦ ‖q.eval z‖ ^ p with hg
+  have hgc : Continuous g := Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp
+  have h := TauCeti.integral_annulus_eq_integral_circleMap (z₀ := 0) (f := g) ha hab
+    (by simpa only [sub_zero] using
+      hgc.continuousOn.integrableOn_compact (isCompact_annulus a b))
+  simp only [sub_zero] at h
+  rw [setIntegral_congr_set (annulus_ae_eq a b), h]
+  refine intervalIntegral.integral_congr fun r _ ↦ ?_
+  have hP : Function.Periodic (fun θ ↦ g (circleMap 0 r θ)) (2 * π) :=
+    (periodic_circleMap 0 r).comp g
+  have h := hP.intervalIntegral_add_eq (-π) 0
+  rw [zero_add, show -π + 2 * π = π by ring] at h
+  change r • _ = r * _
+  rw [h, smul_eq_mul]
+  simp only [hg, circlePow, circleMap_zero_eq_mul_circleExp]
 
 /-- **Corollary 8**: `‖q‖_{L^p(𝕋)}^p` is comparable to `n ‖q‖_{L^p(C_n)}^p`, where `C_n` is the
 annulus `1 - 1/n < |z| < 1 + 1/n`. -/
@@ -602,45 +623,16 @@ theorem corollary8 (hp : 0 < p) :
   have hab : a ≤ b := by linarith
   set I := circlePow p (q.eval ·)
   have hI0 : 0 ≤ I := circlePow_nonneg _ _
-  set J : ℝ → ℝ := fun r ↦ circlePow p (fun z ↦ q.eval (r * z)) with hJ
+  set J : ℝ → ℝ := fun r ↦ circlePow p (fun z ↦ q.eval (r * z))
   have hJ0 : ∀ r, 0 ≤ J r := fun r ↦ circlePow_nonneg _ _
   have hJc : Continuous J := by
     have h : Continuous fun x : ℝ × ℝ ↦ ‖q.eval (x.1 * (Circle.exp x.2 : ℂ))‖ ^ p :=
       Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
     exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
       (f := fun r θ : ℝ ↦ ‖q.eval (r * (Circle.exp θ : ℂ))‖ ^ p) h _ _
-  set g : ℂ → ℝ := fun z ↦ ‖q.eval z‖ ^ p with hg
-  have hgc : Continuous g := Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
-  have hpolar : (∫ z in {z : ℂ | a < ‖z‖ ∧ ‖z‖ < b}, g z) = ∫ r in a..b, r * J r := by
-    set A := {z : ℂ | a ≤ ‖z - 0‖ ∧ ‖z - 0‖ ≤ b} with hA
-    have hAc : IsCompact A := by
-      refine (isCompact_closedBall (0 : ℂ) b).of_isClosed_subset ?_ fun z hz ↦ ?_
-      · exact (isClosed_le continuous_const
-          (continuous_norm.comp (continuous_id.sub continuous_const))).inter
-          (isClosed_le (continuous_norm.comp (continuous_id.sub continuous_const)) continuous_const)
-      · simpa using hz.2
-    have hae : ({z : ℂ | a < ‖z‖ ∧ ‖z‖ < b} : Set ℂ) =ᵐ[volume] A := by
-      have hs : ∀ r : ℝ, ∀ᵐ z : ℂ, ‖z‖ ≠ r := by
-        intro r
-        have h : volume (sphere (0 : ℂ) r) = 0 := Measure.addHaar_sphere _ _ _
-        filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with z hz
-        simpa using hz
-      refine Filter.eventuallyEqSet_iff.2 ?_
-      filter_upwards [hs a, hs b] with z h1 h2
-      simp only [hA, sub_zero, mem_ofPred_eq]
-      exact ⟨fun h ↦ ⟨h.1.le, h.2.le⟩,
-        fun h ↦ ⟨lt_of_le_of_ne h.1 h1.symm, lt_of_le_of_ne h.2 h2⟩⟩
-    rw [setIntegral_congr_set hae, hA,
-      TauCeti.integral_annulus_eq_integral_circleMap ha0 hab (hgc.continuousOn.integrableOn_compact
-        hAc)]
-    refine intervalIntegral.integral_congr fun r _ ↦ ?_
-    have hP : Function.Periodic (fun θ ↦ g (circleMap 0 r θ)) (2 * π) :=
-      (periodic_circleMap 0 r).comp g
-    have h := hP.intervalIntegral_add_eq (-π) 0
-    rw [zero_add, show -π + 2 * π = π by ring] at h
-    change r • _ = r * J r
-    rw [h, smul_eq_mul]
-    simp only [hg, hJ, circlePow, circleMap_zero_eq]
+  set g : ℂ → ℝ := fun z ↦ ‖q.eval z‖ ^ p
+  have hpolar : (∫ z in {z : ℂ | a < ‖z‖ ∧ ‖z‖ < b}, g z) = ∫ r in a..b, r * J r :=
+    setIntegral_annulus_norm_eval_rpow hp.le q ha0 hab
   rw [hpolar]
   have hint : ∀ c d : ℝ, IntervalIntegrable (fun r ↦ r * J r) volume c d :=
     fun c d ↦ (continuous_id.mul hJc).intervalIntegrable c d

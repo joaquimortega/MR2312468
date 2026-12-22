@@ -39,12 +39,6 @@ def RevIneq (Z : TriangularFamily) (p : ℝ≥0∞) (κ C : ℝ) : Prop :=
     else circlePow p.toReal (q.eval ·) ≤
       C / (n + 1) * ∑ j, ‖q.eval (Z.pt n j : ℂ)‖ ^ p.toReal
 
-/-- The integral over the circle of a polynomial of degree `0`. -/
-private theorem circlePow_eval_of_natDegree_eq_zero (p : ℝ) {q : ℂ[X]} (hq : q.natDegree = 0) :
-    circlePow p (q.eval ·) = 2 * π * ‖q.coeff 0‖ ^ p := by
-  rw [eq_C_of_natDegree_eq_zero hq]
-  simp [circlePow]
-
 /-- A localizer of degree at most `σ n` whose integrals are `O(1 / (n + 1))`. -/
 private theorem exists_localizer_mul {σ : ℝ} (hσ : 0 < σ) :
     ∃ c : ℝ, 0 < c ∧ ∀ n : ℕ, ∃ a : ℂ[X], (a.natDegree : ℝ) ≤ σ * n ∧ a.eval 1 = 1 ∧
@@ -72,11 +66,8 @@ private theorem RevIneq.mono {κ κ' C : ℝ} (h : RevIneq Z p κ C) (hκ : κ' 
 
 /-- The degree of `r(z) a(w⁻¹ z)` and its values. -/
 private theorem natDegree_mul_comp_le (r a : ℂ[X]) (c : ℂ) :
-    (r * a.comp (Polynomial.C c * X)).natDegree ≤ r.natDegree + a.natDegree := by
-  refine natDegree_mul_le.trans (Nat.add_le_add_left ?_ _)
-  refine natDegree_comp_le.trans ?_
-  exact (Nat.mul_le_mul_left _ ((natDegree_C_mul_le _ _).trans natDegree_X_le)).trans
-    (mul_one _).le
+    (r * a.comp (Polynomial.C c * X)).natDegree ≤ r.natDegree + a.natDegree :=
+  natDegree_mul_le.trans (Nat.add_le_add_left (natDegree_comp_C_mul_X_le _ _) _)
 
 /-- From `L^p`, `p < ∞`, to `L^∞`, losing a little in the degree. -/
 private theorem RevIneq.exists_top (hZ : Z.IsSeparated) (hp : 1 ≤ p) (hp' : p ≠ ∞)
@@ -343,6 +334,63 @@ theorem RevIneq.exists_of_lt (hZ : Z.IsSeparated) (hp : 1 ≤ p) (hs : 1 ≤ s) 
     exact ⟨D, hD, hR.mono hμ'.le⟩
   · exact hR.exists_of_top hs hs' hD hμ'
 
+/-- A generation `N ≥ n` of a separated family controls on the circle the polynomials of degree at
+most `n`. -/
+private theorem exists_forall_norm_eval_le_of_le (hm : ∀ n, n ≤ Z.m n) (hZ : Z.IsSeparated)
+    {n N : ℕ} (hnN : n ≤ N) :
+    ∃ D : ℝ, 0 < D ∧ ∀ q : ℂ[X], q.natDegree ≤ n → ∀ w : Circle,
+      ‖q.eval (w : ℂ)‖ ≤ D * ⨆ j, ‖q.eval (Z.pt N j : ℂ)‖ := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · refine ⟨1, one_pos, fun q hq w ↦ ?_⟩
+    have hle := le_ciSup (Finite.bddAbove_range fun j ↦ ‖q.eval (Z.pt N j : ℂ)‖) 0
+    rw [eq_C_of_natDegree_le_zero hq] at hle ⊢
+    simp
+  · exact exists_forall_norm_eval_le_of_injective (hZ.injective_pt (hn.trans_le hnN))
+      (hnN.trans (hm _))
+
+/-- For each degree `n` separately, both forms of the second inequality hold for the generations
+`N n ≥ n`, with a constant that may depend on `n`. -/
+private theorem exists_bound_of_degree_le (hm : ∀ n, n ≤ Z.m n) (hZ : Z.IsSeparated) (N : ℕ → ℕ)
+    (hNle : ∀ n, n ≤ N n) (s : ℝ≥0∞) (n : ℕ) :
+    ∃ D : ℝ, 0 < D ∧ ∀ D', D ≤ D' → ∀ q : ℂ[X], q.natDegree ≤ n →
+      if s = ∞ then ∀ z : Circle, ‖q.eval (z : ℂ)‖ ≤ D' * ⨆ j, ‖q.eval (Z.pt (N n) j : ℂ)‖
+      else circlePow s.toReal (q.eval ·) ≤
+        D' / (n + 1) * ∑ j, ‖q.eval (Z.pt (N n) j : ℂ)‖ ^ s.toReal := by
+  obtain ⟨D, hD, hDq⟩ := exists_forall_norm_eval_le_of_le hm hZ (hNle n)
+  have hsup : ∀ q : ℂ[X], 0 ≤ ⨆ j, ‖q.eval (Z.pt (N n) j : ℂ)‖ :=
+      fun q ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _
+  by_cases hs' : s = ∞
+  · refine ⟨D, hD, fun D' hD' q hq ↦ ?_⟩
+    rw [ite_eq_left hs']
+    exact fun w ↦ (hDq q hq w).trans (mul_le_mul_of_nonneg_right hD' (hsup q))
+  set S := s.toReal
+  have hS0 : 0 ≤ S := ENNReal.toReal_nonneg
+  refine ⟨2 * π * D ^ S * (n + 1), by positivity, fun D' hD' q hq ↦ ?_⟩
+  rw [ite_eq_right hs']
+  set T := ∑ j, ‖q.eval (Z.pt (N n) j : ℂ)‖ ^ S
+  have : 0 ≤ T := Finset.sum_nonneg fun _ _ ↦ by positivity
+  have key : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ^ S ≤ D ^ S * T := by
+    intro w
+    obtain ⟨j₀, hj₀⟩ := exists_eq_ciSup_of_finite
+      (f := fun j ↦ ‖q.eval (Z.pt (N n) j : ℂ)‖)
+    have h2 := hDq q hq w
+    rw [← hj₀] at h2
+    refine (Real.rpow_le_rpow (norm_nonneg _) h2 hS0).trans ?_
+    rw [Real.mul_rpow hD.le (norm_nonneg _)]
+    gcongr
+    exact Finset.single_le_sum
+      (f := fun j ↦ ‖q.eval (Z.pt (N n) j : ℂ)‖ ^ S)
+      (fun j _ ↦ by positivity) (Finset.mem_univ j₀)
+  have hint : circlePow S (q.eval ·) ≤ 2 * π * D ^ S * T := by
+    refine (intervalIntegral.integral_mono_on Real.two_pi_pos.le
+      (intervalIntegrable_norm_eval_rpow hS0 q _ _) intervalIntegrable_const
+      fun θ _ ↦ key _).trans ?_
+    rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
+    exact le_of_eq (by ring)
+  refine hint.trans ?_
+  gcongr
+  rwa [le_div_iff₀ (by positivity)]
+
 /-- **Lemma 14**, for all exponents: if `𝒵` is a separated Marcinkiewicz-Zygmund family for `L^p`,
 then `𝒵'(n) = 𝒵([n(1 + δ)])` is one for `L^s`, `1 ≤ s ≤ ∞` (in the paper, `s = 2`). -/
 theorem lemma14 (hZ : Z.IsSeparated) (hp : 1 ≤ p) (h : IsMZ p Z) {δ : ℝ} (hδ : 0 < δ)
@@ -367,65 +415,8 @@ theorem lemma14 (hZ : Z.IsSeparated) (hp : 1 ≤ p) (h : IsMZ p Z) {δ : ℝ} (h
     have hN0 : 0 < ⌊(n : ℝ) * (1 + δ)⌋₊ := lt_of_lt_of_le hn (hNle n)
     gcongr
     exact Nat.floor_le (by positivity)
-  -- one degree at a time, for the small degrees
-  have hone : ∀ n : ℕ, ∃ D : ℝ, 0 < D ∧ ∀ q : ℂ[X], q.natDegree ≤ n → ∀ w : Circle,
-      ‖q.eval (w : ℂ)‖ ≤
-        D * ⨆ j, ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖ := by
-    intro n
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · refine ⟨1, one_pos, fun q hq w ↦ ?_⟩
-      have h1 : ∀ z : ℂ, q.eval z = q.coeff 0 := fun z ↦ by
-        conv_lhs => rw [eq_C_of_natDegree_le_zero hq]
-        rw [eval_C]
-      simp only [h1, ciSup_const, one_mul, le_refl]
-    · have hN0 : 0 < ⌊(n : ℝ) * (1 + δ)⌋₊ := lt_of_lt_of_le hn (hNle n)
-      refine exists_forall_norm_eval_le_of_injective (fun j k hjk ↦ ?_)
-        ((hNle n).trans (hm _))
-      by_contra hne
-      have h1 := hsep _ j k hne
-      rw [hjk, sub_self, norm_zero] at h1
-      exact h1.not_gt (div_pos hε (by exact_mod_cast hN0))
-  -- all the degrees
-  have hall : ∀ n : ℕ, ∃ D : ℝ, 0 < D ∧ ∀ D', D ≤ D' → ∀ q : ℂ[X], q.natDegree ≤ n →
-      if s = ∞ then ∀ z : Circle, ‖q.eval (z : ℂ)‖ ≤
-        D' * ⨆ j, ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖
-      else circlePow s.toReal (q.eval ·) ≤
-        D' / (n + 1) * ∑ j, ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖ ^ s.toReal := by
-    intro n
-    obtain ⟨D, hD, hDq⟩ := hone n
-    have hsup : ∀ q : ℂ[X], 0 ≤ ⨆ j, ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖ :=
-      fun q ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _
-    by_cases hs' : s = ∞
-    · refine ⟨D, hD, fun D' hD' q hq ↦ ?_⟩
-      rw [ite_eq_left hs']
-      exact fun w ↦ (hDq q hq w).trans (mul_le_mul_of_nonneg_right hD' (hsup q))
-    set S := s.toReal
-    have hS0 : 0 ≤ S := ENNReal.toReal_nonneg
-    refine ⟨2 * π * D ^ S * (n + 1), by positivity, fun D' hD' q hq ↦ ?_⟩
-    rw [ite_eq_right hs']
-    set T := ∑ j, ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖ ^ S
-    have : 0 ≤ T := Finset.sum_nonneg fun _ _ ↦ by positivity
-    have key : ∀ w : Circle, ‖q.eval (w : ℂ)‖ ^ S ≤ D ^ S * T := by
-      intro w
-      obtain ⟨j₀, hj₀⟩ := exists_eq_ciSup_of_finite
-        (f := fun j ↦ ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖)
-      have h2 := hDq q hq w
-      rw [← hj₀] at h2
-      refine (Real.rpow_le_rpow (norm_nonneg _) h2 hS0).trans ?_
-      rw [Real.mul_rpow hD.le (norm_nonneg _)]
-      gcongr
-      exact Finset.single_le_sum
-        (f := fun j ↦ ‖q.eval (Z.pt ⌊(n : ℝ) * (1 + δ)⌋₊ j : ℂ)‖ ^ S)
-        (fun j _ ↦ by positivity) (Finset.mem_univ j₀)
-    have hint : circlePow S (q.eval ·) ≤ 2 * π * D ^ S * T := by
-      refine (intervalIntegral.integral_mono_on Real.two_pi_pos.le
-        (intervalIntegrable_norm_eval_rpow hS0 q _ _) intervalIntegrable_const
-        fun θ _ ↦ key _).trans ?_
-      rw [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
-      exact le_of_eq (by ring)
-    refine hint.trans ?_
-    gcongr
-    rwa [le_div_iff₀ (by positivity)]
+  -- all the degrees, one at a time
+  have hall := exists_bound_of_degree_le hm ⟨ε, hε, hsep⟩ (fun n ↦ ⌊(n : ℝ) * (1 + δ)⌋₊) hNle s
   choose D hD hDq using hall
   obtain ⟨n₀, hn₀⟩ := exists_nat_ge (2 / δ)
   set F := E + ∑ n ∈ Finset.range n₀, D n

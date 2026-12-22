@@ -24,3 +24,8 @@ For `u ≥ 0`, `p>0`: `u^p = p²∫₀^∞ a^{p-1}log⁺(u/a)da`. Proof: for `u>
 
 ## 4. `theorem4_sup`
 If `n=0`, trivial. Let `a>0`, `a ≥ M`. The right side of step 2 is `0`, so the continuous function `log⁺(|q'|/(na)) ≥ 0` has integral `≤ 0`: it is `0`, `|q'| ≤ na`. `M ≥ 0`; if `M=0` let `a→0`.
+
+## Implementation notes
+* `|q'| ≤ |R'|` is proved off the roots of `q` only, so no continuity argument is used.
+* The mean over `w`, `|w| = a`, uses Fubini for the integrable function `log |U θ - a e^{iφ}|`, not Tonelli.
+* In `u^p = p²∫a^{p-1}log⁺(u/a)da` the antiderivative is used directly, without the substitution `a = us`.

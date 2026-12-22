@@ -38,10 +38,12 @@ private def laurent (n : ℕ) (c : ℤ → ℂ) (z : ℂ) : ℂ :=
 private def interp (Z : TriangularFamily) (n : ℕ) (u : ℂ → ℂ) : ℂ[X] :=
   Lagrange.interpolate Finset.univ (fun j ↦ (Z.pt n j : ℂ)) (fun j ↦ u (Z.pt n j))
 
+/-- The points of an injective generation, as complex numbers, are different. -/
 private lemma injOn_pt {n : ℕ} (h : Function.Injective (Z.pt n)) :
     Set.InjOn (fun j ↦ (Z.pt n j : ℂ)) (Finset.univ : Finset (Fin (Z.m n + 1))) :=
   fun _ _ _ _ hab ↦ h (Circle.coe_injective hab)
 
+/-- The interpolant has degree less than `n + 1` when `m_n = n`. -/
 private lemma degree_interp_lt {n : ℕ} (h : Function.Injective (Z.pt n)) (hm : Z.m n = n)
     (u : ℂ → ℂ) : (interp Z n u).degree < (n + 1 : ℕ) := by
   have := Lagrange.degree_interpolate_lt (fun j ↦ u (Z.pt n j)) (injOn_pt h)
@@ -49,16 +51,19 @@ private lemma degree_interp_lt {n : ℕ} (h : Function.Injective (Z.pt n)) (hm :
   rw [Finset.card_univ, Fintype.card_fin]
   exact congrArg (fun k : ℕ ↦ ((k + 1 : ℕ) : WithBot ℕ)) hm
 
+/-- The interpolant has degree at most `n` when `m_n = n`. -/
 private lemma natDegree_interp_le {n : ℕ} (h : Function.Injective (Z.pt n)) (hm : Z.m n = n)
     (u : ℂ → ℂ) : (interp Z n u).natDegree ≤ n := by
   rcases eq_or_ne (interp Z n u) 0 with h0 | h0
   · simp [h0]
   · exact Nat.lt_succ_iff.1 ((natDegree_lt_iff_degree_lt h0).2 (degree_interp_lt h hm u))
 
+/-- The interpolant takes the prescribed values at the points. -/
 private lemma eval_interp_pt {n : ℕ} (h : Function.Injective (Z.pt n)) (u : ℂ → ℂ)
     (j : Fin (Z.m n + 1)) : (interp Z n u).eval (Z.pt n j : ℂ) = u (Z.pt n j) :=
   Lagrange.eval_interpolate_at_node (fun j ↦ u (Z.pt n j)) (injOn_pt h) (Finset.mem_univ j)
 
+/-- Interpolation reproduces the monomials of degree at most `n`. -/
 private lemma interp_pow {n k : ℕ} (h : Function.Injective (Z.pt n)) (hm : Z.m n = n)
     (hk : k ≤ n) : interp Z n (fun z ↦ z ^ (k : ℤ)) = X ^ k := by
   refine (Lagrange.eq_interpolate_of_eval_eq _ (injOn_pt h) ?_ fun j _ ↦ ?_).symm
@@ -76,11 +81,13 @@ private lemma interp_rotate (Z : TriangularFamily) (n : ℕ) (c : ℤ → ℂ) (
     simp only [laurent, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_zpow, mul_assoc]
   simp only [interp, this, map_sum, map_smul]
 
+/-- The value of the interpolant of a rotated Laurent polynomial. -/
 private lemma eval_interp_rotate (Z : TriangularFamily) (n : ℕ) (c : ℤ → ℂ) (e w : ℂ) :
     (interp Z n (fun z ↦ laurent n c (e * z))).eval w =
       ∑ k ∈ Finset.Icc (-(n : ℤ)) n, c k * e ^ k * (interp Z n (fun z ↦ z ^ k)).eval w := by
   simp only [interp_rotate, eval_finsetSum, eval_smul, smul_eq_mul]
 
+/-- The interpolants of the rotations depend continuously on the angles. -/
 private lemma continuous_eval_interp_rotate (Z : TriangularFamily) (n : ℕ) (c : ℤ → ℂ)
     {T : Type*} [TopologicalSpace T] {a b : T → ℝ} (ha : Continuous a) (hb : Continuous b) :
     Continuous fun t : T ↦ (interp Z n (fun z ↦ laurent n c (Circle.exp (a t) * z))).eval
@@ -148,6 +155,7 @@ private lemma integral_eval_interp {n : ℕ} (h : Function.Injective (Z.pt n)) (
   simp only [Finset.mem_filter, Finset.mem_Icc]
   lia
 
+/-- A symmetric sum over the integers, in pairs `±j`. -/
 private lemma sum_Icc_int (f : ℤ → ℂ) (n : ℕ) :
     ∑ k ∈ Finset.Icc (-(n : ℤ)) n, f k =
       f 0 + ∑ j ∈ Finset.Icc 1 n, (f j + f (-j)) := by
@@ -165,6 +173,7 @@ private lemma sum_Icc_int (f : ℤ → ℂ) (n : ℕ) :
     push_cast
     ring
 
+/-- The sum of `1 / k`, `0 ≤ k ≤ n`, is the harmonic number. -/
 private lemma sum_Icc_inv (n : ℕ) : ∑ k ∈ Finset.Icc (0 : ℤ) n, ((k : ℂ))⁻¹ = (harmonic n : ℂ) := by
   induction n with
   | zero => simp
@@ -306,13 +315,21 @@ private lemma circlePow_laurent_fejer (n : ℕ) :
   simp only [circlePow, Real.rpow_one]
   exact_mod_cast h
 
-/-- **Theorem 5.** There are no minimal Marcinkiewicz-Zygmund families (`m_n = n`) for `p = 1`. -/
-theorem theorem5 (hm : ∀ n, Z.m n = n) : ¬ IsMZ 1 Z := by
-  rintro ⟨C, hC, hMZ⟩
-  obtain ⟨n, hn⟩ := exists_lt_harmonic (C * (2 * (1 + 2 * π)) + 1)
-  have hinj : Function.Injective (Z.pt n) :=
-    IsMZ.injective_of_m_eq le_rfl ⟨C, hC, hMZ⟩ (hm n)
-  set G : ℝ := 2 * (1 + 2 * π)
+/-- The analytic part of the Fejér kernel, on the circle. -/
+private def fejerPart (n : ℕ) (φ : ℝ) : ℂ :=
+  ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (Circle.exp φ : ℂ) ^ k
+
+/-- The analytic part of the Fejér kernel is continuous. -/
+private lemma continuous_fejerPart (n : ℕ) : Continuous (fejerPart n) := by
+  have he : Continuous fun θ ↦ (Circle.exp θ : ℂ) := by fun_prop
+  exact continuous_finsetSum _ fun k _ ↦ continuous_const.mul
+    (he.zpow₀ k fun t ↦ Or.inl (Circle.coe_ne_zero _))
+
+/-- Under the inequality for `p = 1`, the analytic parts of the Fejér kernels are bounded in
+`L¹`: average the bound for the interpolants of the rotated kernels over the rotations. -/
+private lemma integral_norm_fejerPart_le {C : ℝ} (hMZ : IsMZWith 1 C Z) {n : ℕ}
+    (hinj : Function.Injective (Z.pt n)) (hm : Z.m n = n) :
+    ∫ φ in (0 : ℝ)..2 * π, ‖fejerPart n φ‖ ≤ C := by
   -- the bound for the interpolants of the rotated Fejér kernels
   set F : ℝ → ℝ → ℝ := fun θ φ ↦ ‖(interp Z n (fun w ↦ laurent n (fejerCoeff n)
     (Circle.exp θ * w))).eval (Circle.exp φ : ℂ)‖ with hF
@@ -321,12 +338,12 @@ theorem theorem5 (hm : ∀ n, Z.m n = n) : ¬ IsMZ 1 Z := by
       ).norm
   have hrot : ∀ θ : ℝ, ∫ φ in (0 : ℝ)..2 * π, F θ φ ≤
       C * ((∑ j, ‖laurent n (fejerCoeff n) (Circle.exp θ * Z.pt n j)‖) / (n + 1)) := fun θ ↦ by
-    have h := (hMZ n _ (natDegree_interp_le hinj (hm n)
+    have h := (hMZ n _ (natDegree_interp_le hinj hm
       (fun w ↦ laurent n (fejerCoeff n) (Circle.exp θ * w))))
     rw [ite_eq_right ENNReal.one_ne_top] at h
     have h2 := h.2
     simp only [ENNReal.toReal_one, circlePow, discretePow, Real.rpow_one, eval_interp_pt hinj,
-      hm n] at h2
+      hm] at h2
     refine h2.trans_eq ?_
     congr 3
   have hintK : ∀ w : Circle, IntervalIntegrable
@@ -353,20 +370,15 @@ theorem theorem5 (hm : ∀ n, Z.m n = n) : ¬ IsMZ 1 Z := by
       ((hi.div_const _).const_mul _) fun θ _ ↦ hrot θ).trans_eq ?_
     rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_div,
       intervalIntegral.integral_finsetSum fun j _ ↦ hintK (Z.pt n j)]
-    simp only [hK, Finset.sum_const, Finset.card_univ, Fintype.card_fin, hm n, nsmul_eq_mul]
+    simp only [hK, Finset.sum_const, Finset.card_univ, Fintype.card_fin, hm, nsmul_eq_mul]
     push_cast
     field_simp
-  -- the Cesàro sum of the analytic part
-  set S : ℝ → ℂ := fun φ ↦
-    ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (Circle.exp φ : ℂ) ^ k with hS
-  have hSc : Continuous S := by
-    have he : Continuous fun θ ↦ (Circle.exp θ : ℂ) := by fun_prop
-    exact continuous_finsetSum _ fun k _ ↦ continuous_const.mul
-      (he.zpow₀ k fun t ↦ Or.inl (Circle.coe_ne_zero _))
+  have hSc := continuous_fejerPart n
+  set S : ℝ → ℂ := fejerPart n
   have hsub : Continuous (Function.uncurry fun φ θ : ℝ ↦ F θ (φ - θ)) :=
     hFc.comp (continuous_snd.prodMk (continuous_fst.sub continuous_snd))
   have hSle : ∀ φ : ℝ, 2 * π * ‖S φ‖ ≤ ∫ θ in (0 : ℝ)..2 * π, F θ (φ - θ) := fun φ ↦ by
-    have h := integral_eval_interp hinj (hm n) (fejerCoeff n) (Circle.exp φ : ℂ)
+    have h := integral_eval_interp hinj hm (fejerCoeff n) (Circle.exp φ : ℂ)
     have h' := intervalIntegral.norm_integral_le_integral_norm
       (μ := volume) (f := fun θ : ℝ ↦ (interp Z n (fun w ↦ laurent n (fejerCoeff n)
         (Circle.exp θ * w))).eval ((Circle.exp θ : ℂ)⁻¹ * Circle.exp φ))
@@ -376,80 +388,101 @@ theorem theorem5 (hm : ∀ n, Z.m n = n) : ¬ IsMZ 1 Z := by
     refine h'.trans_eq (intervalIntegral.integral_congr fun θ _ ↦ ?_)
     simp only [hF, sub_eq_neg_add, Circle.exp_add, Circle.exp_neg, Circle.coe_mul,
       Circle.coe_inv]
-  have hSint : ∫ φ in (0 : ℝ)..2 * π, ‖S φ‖ ≤ C := by
-    have h1 : ∫ φ in (0 : ℝ)..2 * π, 2 * π * ‖S φ‖ ≤
-        ∫ φ in (0 : ℝ)..2 * π, ∫ θ in (0 : ℝ)..2 * π, F θ (φ - θ) :=
-      intervalIntegral.integral_mono_on (by positivity)
-        ((continuous_const.mul hSc.norm).intervalIntegrable _ _)
-        ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hsub _ _
-          ).intervalIntegrable _ _) fun φ _ ↦ hSle φ
-    have h2 : ∫ φ in (0 : ℝ)..2 * π, ∫ θ in (0 : ℝ)..2 * π, F θ (φ - θ) =
-        ∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π, F θ φ := by
-      rw [MeasureTheory.intervalIntegral_intervalIntegral_swap]
-      · refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-        have hper : Function.Periodic (F θ) (2 * π) := fun φ ↦ by
-          simp only [hF, Circle.periodic_exp φ]
-        have h3 := hper.intervalIntegral_add_eq (-θ) 0
-        rw [zero_add] at h3
-        change ∫ φ in (0 : ℝ)..2 * π, F θ (φ - θ) = _
-        rw [intervalIntegral.integral_comp_sub_right (F θ), ← h3]
-        congr 1 <;> ring
-      · rw [Set.uIoc_of_le (by positivity : (0 : ℝ) ≤ 2 * π)]
-        exact (hsub.continuousOn.integrableOn_compact
-          (isCompact_Icc.prod isCompact_Icc)).mono_set
-          (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
-    rw [intervalIntegral.integral_const_mul, h2] at h1
-    exact le_of_mul_le_mul_left (h1.trans hdouble) (by positivity)
-  -- pairing with the test function
+  have h1 : ∫ φ in (0 : ℝ)..2 * π, 2 * π * ‖S φ‖ ≤
+      ∫ φ in (0 : ℝ)..2 * π, ∫ θ in (0 : ℝ)..2 * π, F θ (φ - θ) :=
+    intervalIntegral.integral_mono_on (by positivity)
+      ((continuous_const.mul hSc.norm).intervalIntegrable _ _)
+      ((intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hsub _ _
+        ).intervalIntegrable _ _) fun φ _ ↦ hSle φ
+  have h2 : ∫ φ in (0 : ℝ)..2 * π, ∫ θ in (0 : ℝ)..2 * π, F θ (φ - θ) =
+      ∫ θ in (0 : ℝ)..2 * π, ∫ φ in (0 : ℝ)..2 * π, F θ φ := by
+    rw [MeasureTheory.intervalIntegral_intervalIntegral_swap]
+    · refine intervalIntegral.integral_congr fun θ _ ↦ ?_
+      have hper : Function.Periodic (F θ) (2 * π) := fun φ ↦ by
+        simp only [hF, Circle.periodic_exp φ]
+      have h3 := hper.intervalIntegral_add_eq (-θ) 0
+      rw [zero_add] at h3
+      change ∫ φ in (0 : ℝ)..2 * π, F θ (φ - θ) = _
+      rw [intervalIntegral.integral_comp_sub_right (F θ), ← h3]
+      congr 1 <;> ring
+    · rw [Set.uIoc_of_le (by positivity : (0 : ℝ) ≤ 2 * π)]
+      exact (hsub.continuousOn.integrableOn_compact
+        (isCompact_Icc.prod isCompact_Icc)).mono_set
+        (Set.prod_mono Ioc_subset_Icc_self Ioc_subset_Icc_self)
+  rw [intervalIntegral.integral_const_mul, h2] at h1
+  exact le_of_mul_le_mul_left (h1.trans hdouble) (by positivity)
+
+/-- The pairing of the analytic part of the Fejér kernel with the test function. -/
+private lemma integral_fejerPart_mul_laurent_inv (n : ℕ) :
+    ∫ φ in (0 : ℝ)..2 * π,
+        fejerPart n φ * laurent n (fun k ↦ (k : ℂ)⁻¹) ((Circle.exp φ)⁻¹ : Circle) =
+      2 * π * ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ := by
+  have hcont : ∀ (a : ℂ) (j : ℤ), IntervalIntegrable
+      (fun θ : ℝ ↦ a * (Circle.exp θ : ℂ) ^ j) volume 0 (2 * π) := fun a j ↦ by
+    have he : Continuous fun θ ↦ (Circle.exp θ : ℂ) := by fun_prop
+    exact (continuous_const.mul
+      (he.zpow₀ j fun t ↦ Or.inl (Circle.coe_ne_zero _))).intervalIntegrable _ _
+  have hexp : ∀ φ : ℝ, fejerPart n φ * laurent n (fun k ↦ (k : ℂ)⁻¹) ((Circle.exp φ)⁻¹ : Circle) =
+      ∑ k ∈ Finset.Icc (0 : ℤ) n, ∑ j ∈ Finset.Icc (-(n : ℤ)) n,
+        fejerCoeff n k * (j : ℂ)⁻¹ * (Circle.exp φ : ℂ) ^ (k - j) := fun φ ↦ by
+    simp only [fejerPart, laurent, Finset.sum_mul_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [zpow_sub₀ (Circle.coe_ne_zero _), Circle.coe_inv, inv_zpow]
+    ring
+  have hsum : ∀ k : ℤ, IntervalIntegrable (fun φ : ℝ ↦ ∑ j ∈ Finset.Icc (-(n : ℤ)) n,
+      fejerCoeff n k * (j : ℂ)⁻¹ * (Circle.exp φ : ℂ) ^ (k - j)) volume 0 (2 * π) := fun k ↦ by
+    simpa only [Finset.sum_fn] using
+      IntervalIntegrable.sum (Finset.Icc (-(n : ℤ)) n) fun (j : ℤ) _ ↦ hcont _ (k - j)
+  simp only [hexp]
+  rw [intervalIntegral.integral_finsetSum fun k _ ↦ hsum k, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun k hk ↦ ?_
+  rw [Finset.mem_Icc] at hk
+  rw [intervalIntegral.integral_finsetSum fun j _ ↦ hcont _ _]
+  simp only [intervalIntegral.integral_const_mul, integral_circleExp_zpow, sub_eq_zero,
+    apply_ite Complex.ofReal, Complex.ofReal_zero, mul_ite, mul_zero]
+  rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_Icc.2 (by lia))]
+  push_cast
+  ring
+
+/-- The value of the pairing: a harmonic number minus a bounded term. -/
+private lemma sum_fejerCoeff_mul_inv (n : ℕ) :
+    ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ =
+      (((harmonic n : ℝ) - n / (n + 1) : ℝ) : ℂ) := by
+  have hn1 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast (Nat.succ_ne_zero n)
+  have hterm : ∀ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ =
+      (k : ℂ)⁻¹ - if k = 0 then 0 else ((n : ℂ) + 1)⁻¹ := fun k hk ↦ by
+    rw [Finset.mem_Icc] at hk
+    split_ifs with h0
+    · simp [h0]
+    have hk0 : (k : ℂ) ≠ 0 := Int.cast_ne_zero.2 h0
+    rw [fejerCoeff, Complex.intCast_re, abs_of_nonneg (by exact_mod_cast hk.1),
+      Complex.ofReal_intCast]
+    field_simp
+  have hcard : ∑ k ∈ Finset.Icc (0 : ℤ) n, (if k = 0 then 0 else ((n : ℂ) + 1)⁻¹) =
+      n * ((n : ℂ) + 1)⁻¹ := by
+    rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul,
+      Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_Icc.2 (by lia)), Int.card_Icc,
+      show ((n : ℤ) + 1 - 0).toNat - 1 = n by lia]
+  rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, sum_Icc_inv, hcard]
+  push_cast
+  ring
+
+/-- **Theorem 5.** There are no minimal Marcinkiewicz-Zygmund families (`m_n = n`) for `p = 1`. -/
+theorem theorem5 (hm : ∀ n, Z.m n = n) : ¬ IsMZ 1 Z := by
+  rintro ⟨C, hC, hMZ⟩
+  obtain ⟨n, hn⟩ := exists_lt_harmonic (C * (2 * (1 + 2 * π)) + 1)
+  have hinj : Function.Injective (Z.pt n) :=
+    IsMZ.injective_of_m_eq le_rfl ⟨C, hC, hMZ⟩ (hm n)
+  set G : ℝ := 2 * (1 + 2 * π)
+  have hSc := continuous_fejerPart n
+  set S : ℝ → ℂ := fejerPart n
+  have hSint : ∫ φ in (0 : ℝ)..2 * π, ‖S φ‖ ≤ C :=
+    integral_norm_fejerPart_le hMZ hinj (hm n)
   have hpair : ∫ φ in (0 : ℝ)..2 * π,
         S φ * laurent n (fun k ↦ (k : ℂ)⁻¹) ((Circle.exp φ)⁻¹ : Circle) =
-      2 * π * ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ := by
-    have hcont : ∀ (a : ℂ) (j : ℤ), IntervalIntegrable
-        (fun θ : ℝ ↦ a * (Circle.exp θ : ℂ) ^ j) volume 0 (2 * π) := fun a j ↦ by
-      have he : Continuous fun θ ↦ (Circle.exp θ : ℂ) := by fun_prop
-      exact (continuous_const.mul
-        (he.zpow₀ j fun t ↦ Or.inl (Circle.coe_ne_zero _))).intervalIntegrable _ _
-    have hexp : ∀ φ : ℝ, S φ * laurent n (fun k ↦ (k : ℂ)⁻¹) ((Circle.exp φ)⁻¹ : Circle) =
-        ∑ k ∈ Finset.Icc (0 : ℤ) n, ∑ j ∈ Finset.Icc (-(n : ℤ)) n,
-          fejerCoeff n k * (j : ℂ)⁻¹ * (Circle.exp φ : ℂ) ^ (k - j) := fun φ ↦ by
-      simp only [hS, laurent, Finset.sum_mul_sum]
-      refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [zpow_sub₀ (Circle.coe_ne_zero _), Circle.coe_inv, inv_zpow]
-      ring
-    have hsum : ∀ k : ℤ, IntervalIntegrable (fun φ : ℝ ↦ ∑ j ∈ Finset.Icc (-(n : ℤ)) n,
-        fejerCoeff n k * (j : ℂ)⁻¹ * (Circle.exp φ : ℂ) ^ (k - j)) volume 0 (2 * π) := fun k ↦ by
-      simpa only [Finset.sum_fn] using
-        IntervalIntegrable.sum (Finset.Icc (-(n : ℤ)) n) fun (j : ℤ) _ ↦ hcont _ (k - j)
-    simp only [hexp]
-    rw [intervalIntegral.integral_finsetSum fun k _ ↦ hsum k, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun k hk ↦ ?_
-    rw [Finset.mem_Icc] at hk
-    rw [intervalIntegral.integral_finsetSum fun j _ ↦ hcont _ _]
-    simp only [intervalIntegral.integral_const_mul, integral_circleExp_zpow, sub_eq_zero,
-      apply_ite Complex.ofReal, Complex.ofReal_zero, mul_ite, mul_zero]
-    rw [Finset.sum_ite_eq, ite_eq_left (Finset.mem_Icc.2 (by lia))]
-    push_cast
-    ring
-  have hval : ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ =
-      (((harmonic n : ℝ) - n / (n + 1) : ℝ) : ℂ) := by
-    have hn1 : (n : ℂ) + 1 ≠ 0 := by exact_mod_cast (Nat.succ_ne_zero n)
-    have hterm : ∀ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ =
-        (k : ℂ)⁻¹ - if k = 0 then 0 else ((n : ℂ) + 1)⁻¹ := fun k hk ↦ by
-      rw [Finset.mem_Icc] at hk
-      split_ifs with h0
-      · simp [h0]
-      have hk0 : (k : ℂ) ≠ 0 := Int.cast_ne_zero.2 h0
-      rw [fejerCoeff, Complex.intCast_re, abs_of_nonneg (by exact_mod_cast hk.1),
-        Complex.ofReal_intCast]
-      field_simp
-    have hcard : ∑ k ∈ Finset.Icc (0 : ℤ) n, (if k = 0 then 0 else ((n : ℂ) + 1)⁻¹) =
-        n * ((n : ℂ) + 1)⁻¹ := by
-      rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, Finset.sum_const, nsmul_eq_mul,
-        Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_Icc.2 (by lia)), Int.card_Icc,
-        show ((n : ℤ) + 1 - 0).toNat - 1 = n by lia]
-    rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, sum_Icc_inv, hcard]
-    push_cast
-    ring
+      2 * π * ∑ k ∈ Finset.Icc (0 : ℤ) n, fejerCoeff n k * (k : ℂ)⁻¹ :=
+    integral_fejerPart_mul_laurent_inv n
+  have hval := sum_fejerCoeff_mul_inv n
   have hfinal : ‖∫ φ in (0 : ℝ)..2 * π,
         S φ * laurent n (fun k ↦ (k : ℂ)⁻¹) ((Circle.exp φ)⁻¹ : Circle)‖ ≤ G * C := by
     refine (intervalIntegral.norm_integral_le_of_norm_le (g := fun φ ↦ G * ‖S φ‖)

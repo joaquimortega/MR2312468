@@ -10,3 +10,8 @@ Let `N=M_n+1 ≥ n+1`, `ω_j=e(2πj/N)`, `P=p.toReal∈(1,∞)`, `P'` the conjug
 ## `example2`
 First part: `M_n=n+1`. Second part: let `W` be a subfamily with `m_n=n`, MZ with constant `C` for `P>1`. Its points are different (`IsMZ.injective_of_m_eq`), `n+1` of the `n+2` roots `ω_j`; let `ζ` be the missing one. `q(z)=∑_{k=0}^n(\bar ζz)^k`. For a root `ω≠ζ`, `η=\bar ζω` satisfies `η^{n+2}=1`, `η≠1`, so `q(ω)=(1-η^{n+1})/(1-η)=(1-η⁻¹)/(1-η)=-η⁻¹`, of modulus `1`. So the discrete norm is `1` and `‖q‖_P^P ≤ C`. On the other hand `|q(ζ)|^P=(n+1)^P ≤ C₁(n+1)‖q‖_P^P` (`exists_norm_eval_rpow_le`): `(n+1)^{P-1} ≤ C₁C` for all `n`, a contradiction.
 (No rotation to `ζ=1` is needed; the paper's reduction rotates each generation.)
+
+## Implementation notes
+* The roots of unity and their spacing and orthogonality are in M01.
+* `∫q ḡ = ∫q r̄` is the self-adjointness of the partial sum operator (M07), since `S_n q = q`.
+* For `M_n ≥ 1` the number of points in an arc of length `1/M_n` is bounded by `2`.

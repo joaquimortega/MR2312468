@@ -17,3 +17,7 @@ Let `a` be the localizer with `K=n`, `w=e(x+1/(2n))` the centre of the arc, `q(z
 ## 4. `theorem9`
 (⇒) From (6), `arcCard(𝒵(n);x,1/n) ≤ A:=C(m_n+1)/n`. By 1, `∑_j ≤ C₁·C(m_n+1)‖q‖_p^p`; divide by `m_n+1`. For `n=0`, `q=c`: `|c|^p = ‖c‖_p^p/2π`. Take the maximum of the constants (`C ≥ 0` as the count is `≥0`).
 (⇐) (7) gives `∑_j|q(z_j)|^p ≤ C(m_n+1)‖q‖_p^p`; by 3, `arcCount ≤ C₃C(m_n+1)/n`.
+
+## Implementation notes
+* In the count of the points near `ζ` the angle bound is `exists_eq_mul_circleExp_of_norm_le` (M01).
+* The test polynomial of the converse is the localizer of M01, rotated to the centre of the arc (N-09).

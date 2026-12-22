@@ -45,6 +45,23 @@ def circleCoeff (g : ℂ → ℂ) (k : ℤ) : ℂ :=
 def partialSum (n : ℕ) (g : ℂ → ℂ) : ℂ[X] :=
   ∑ k ∈ Finset.range (n + 1), Polynomial.monomial k (circleCoeff g k)
 
+/-- The value of a partial sum. -/
+theorem eval_partialSum (n : ℕ) (g : ℂ → ℂ) (z : ℂ) :
+    (partialSum n g).eval z = ∑ k ∈ Finset.range (n + 1), circleCoeff g k * z ^ k := by
+  simp [partialSum, eval_finsetSum]
+
+/-- The coefficients of a partial sum are the Fourier coefficients. -/
+theorem coeff_partialSum (n : ℕ) (g : ℂ → ℂ) (k : ℕ) :
+    (partialSum n g).coeff k = if k < n + 1 then circleCoeff g k else 0 := by
+  rw [partialSum, finsetSum_coeff]
+  simp only [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq',
+    Finset.mem_range]
+
+/-- The partial sum of order `n` has degree at most `n`. -/
+theorem natDegree_partialSum_le (n : ℕ) (g : ℂ → ℂ) : (partialSum n g).natDegree ≤ n :=
+  natDegree_sum_le_of_forall_le _ _ fun _ hk ↦
+    (natDegree_monomial_le _).trans (Finset.mem_range_succ_iff.1 hk)
+
 open Laplacian in
 /-- The submean property of a `C²` function with nonnegative Laplacian. -/
 private theorem le_circleAverage_of_laplacian_nonneg {u : ℂ → ℝ} (hu : ContDiff ℝ 2 u)
@@ -211,10 +228,6 @@ private theorem two_pi_mul_le_integral_comp_eval {G : ℂ → ℝ} (hG : ContDif
     simp [circleMap_zero, Circle.coe_exp]
   rw [Real.circleAverage_def, e, smul_eq_mul, le_inv_mul_iff₀ Real.two_pi_pos] at this
   exact this
-
-private theorem continuous_eval_circleExp (F : ℂ[X]) :
-    Continuous fun θ : ℝ ↦ F.eval (Circle.exp θ : ℂ) :=
-  F.continuous.comp (continuous_subtypeVal.comp Circle.exp.continuous)
 
 /-- A holomorphic polynomial is controlled by its real part, `1 < p ≤ 2`. -/
 theorem circlePow_le_circlePow_re (hp : 1 < p) (hp2 : p ≤ 2) (F : ℂ[X]) (hF : (F.eval 0).im = 0) :
@@ -465,14 +478,12 @@ private theorem exists_circlePow_divByMonic_le (hp : 1 < p) (hp2 : p ≤ 2) :
   rw [mul_assoc (2 ^ p : ℝ)]
   exact mul_le_mul_of_nonneg_left (by linarith) (by positivity)
 
+/-- A function continuous on the circle, as a function of the angle. -/
 private theorem continuous_comp_circleExp {g : ℂ → ℂ} (hg : ContinuousOn g (sphere 0 1)) :
     Continuous fun θ : ℝ ↦ g (Circle.exp θ) :=
   hg.comp_continuous (continuous_subtypeVal.comp Circle.exp.continuous) fun θ ↦ by simp
 
-private theorem eval_partialSum (n : ℕ) (g : ℂ → ℂ) (z : ℂ) :
-    (partialSum n g).eval z = ∑ k ∈ Finset.range (n + 1), circleCoeff g k * z ^ k := by
-  simp [partialSum, eval_finsetSum]
-
+/-- The coefficients of the quotient by `X ^ m`. -/
 private theorem coeff_divByMonic_X_pow (Q : ℂ[X]) (m k : ℕ) :
     (Q /ₘ X ^ m).coeff k = Q.coeff (k + m) := by
   nontriviality ℂ
@@ -516,6 +527,16 @@ private theorem circleCoeff_eq_coeff {u : ℂ → ℂ} {Q : ℂ[X]} {m : ℕ}
     push_cast
     ring
   · rw [coeff_eq_zero_of_natDegree_lt (by simpa using h), mul_zero]
+
+/-- A polynomial of degree at most `n` is its own partial sum. -/
+theorem partialSum_eval_of_natDegree_le {n : ℕ} {q : ℂ[X]} (hq : q.natDegree ≤ n) :
+    partialSum n (q.eval ·) = q := by
+  ext k
+  rw [coeff_partialSum,
+    circleCoeff_eq_coeff (u := (q.eval ·)) (Q := q) (m := 0) (fun _ ↦ by simp), add_zero]
+  split_ifs with h
+  · rfl
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega)]
 
 /-- A trigonometric polynomial of degree at most `N` is `z ^ (-N) Q(z)` with `Q` a polynomial. -/
 private theorem exists_polynomial_of_isTrigPoly {N : ℕ} {u : Circle → ℂ} (hu : IsTrigPoly N u) :
@@ -569,10 +590,6 @@ private theorem circlePow_le_of_norm_le_add (hp : 0 ≤ p) {f g k : ℂ → ℂ}
     _ = 2 ^ p * max a b ^ p := Real.mul_rpow zero_le_two (ha.trans (le_max_left _ _))
     _ ≤ _ := mul_le_mul_of_nonneg_left hm (by positivity)
 
-private theorem circlePow_const (p δ : ℝ) (hδ : 0 ≤ δ) :
-    circlePow p (fun _ ↦ (δ : ℂ)) = 2 * π * δ ^ p := by
-  simp [circlePow, abs_of_nonneg hδ]
-
 /-- The Fourier coefficients of uniformly close functions are close. -/
 private theorem norm_circleCoeff_sub_le {g h : ℂ → ℂ}
     (hg : Continuous fun θ : ℝ ↦ g (Circle.exp θ))
@@ -602,14 +619,8 @@ private theorem partialSum_eq_sub {u : ℂ → ℂ} {Q : ℂ[X]} {N : ℕ}
     (hu : ∀ z : Circle, u z = Q.eval (z : ℂ) / (z : ℂ) ^ N) (n : ℕ) :
     partialSum n u = Q /ₘ X ^ N - X ^ (n + 1) * (Q /ₘ X ^ (N + n + 1)) := by
   ext k
-  rw [partialSum, finsetSum_coeff, coeff_sub, coeff_X_pow_mul', coeff_divByMonic_X_pow,
-    coeff_divByMonic_X_pow]
-  have e : ∑ j ∈ Finset.range (n + 1), (monomial j (circleCoeff u j)).coeff k =
-      if k < n + 1 then Q.coeff (k + N) else 0 := by
-    simp only [Polynomial.coeff_monomial, Finsupp.single_apply, circleCoeff_eq_coeff hu,
-      Finset.sum_ite_eq',
-      Finset.mem_range]
-  rw [e]
+  rw [coeff_partialSum, circleCoeff_eq_coeff hu, coeff_sub, coeff_X_pow_mul',
+    coeff_divByMonic_X_pow, coeff_divByMonic_X_pow]
   by_cases h : k < n + 1
   · rw [ite_eq_left h, ite_eq_right (by lia), sub_zero]
   · rw [ite_eq_right h, ite_eq_left (by lia),
@@ -635,7 +646,9 @@ private theorem exists_circlePow_partialSum_le_of_le_two (hp : 1 < p) (hp2 : p �
         ((continuous_subtypeVal.comp Circle.exp.continuous).pow N)
         fun θ ↦ pow_ne_zero _ (Circle.exp θ).coe_ne_zero
     have hQg : circlePow p (Q.eval ·) ≤ 2 ^ p * (circlePow p g + 2 * π * ε ^ p) := by
-      rw [← circlePow_const p ε hε.le]
+      have e0 : circlePow p (fun _ ↦ (ε : ℂ)) = 2 * π * ε ^ p := by
+        rw [circlePow_const, Complex.norm_real, Real.norm_of_nonneg hε.le]
+      rw [← e0]
       refine circlePow_le_of_norm_le_add hp0 (continuous_eval_circleExp Q) hgc
         continuous_const fun z ↦ ?_
       have e : ‖Q.eval (z : ℂ)‖ = ‖u z‖ := by simp [hQ]
@@ -669,7 +682,7 @@ private theorem exists_circlePow_partialSum_le_of_le_two (hp : 1 < p) (hp2 : p �
         have := norm_le_norm_add_norm_sub' ((partialSum n g).eval (z : ℂ))
           ((partialSum n U).eval (z : ℂ))
         linarith
-    rw [circlePow_const p _ hδ] at h
+    rw [circlePow_const, Complex.norm_real, Real.norm_of_nonneg hδ] at h
     exact h.trans (mul_le_mul_of_nonneg_left (add_le_add hSU le_rfl) (by positivity))
   have lim : Tendsto (fun ε : ℝ ↦
       2 ^ p * (2 ^ p * (2 * K * (2 ^ p * (circlePow p g + 2 * π * ε ^ p))) +
@@ -688,6 +701,7 @@ private theorem exists_circlePow_partialSum_le_of_le_two (hp : 1 < p) (hp2 : p �
     ring
   exact ge_of_tendsto lim (eventually_nhdsWithin_of_forall key)
 
+/-- The pairing of a partial sum with `b`, in terms of the Fourier coefficients. -/
 private theorem integral_partialSum_mul_conj (n : ℕ) (a : ℂ → ℂ) {b : ℂ → ℂ}
     (hb : Continuous fun θ : ℝ ↦ b (Circle.exp θ)) :
     ∫ θ in (0 : ℝ)..2 * π, (partialSum n a).eval (Circle.exp θ : ℂ) *
@@ -714,7 +728,7 @@ private theorem integral_partialSum_mul_conj (n : ℕ) (a : ℂ → ℂ) {b : �
   ring
 
 /-- The partial sum operator is self-adjoint. -/
-private theorem integral_partialSum_mul_conj_comm (n : ℕ) {a b : ℂ → ℂ}
+theorem integral_partialSum_mul_conj_comm (n : ℕ) {a b : ℂ → ℂ}
     (ha : Continuous fun θ : ℝ ↦ a (Circle.exp θ))
     (hb : Continuous fun θ : ℝ ↦ b (Circle.exp θ)) :
     ∫ θ in (0 : ℝ)..2 * π, (partialSum n a).eval (Circle.exp θ : ℂ) *
@@ -763,22 +777,15 @@ theorem exists_circlePow_partialSum_le (hp : 1 < p) :
   refine ⟨C ^ (p - 1), Real.rpow_pos_of_pos hC _, fun n g hg ↦ ?_⟩
   have hgc := continuous_comp_circleExp hg
   set v := partialSum n g with hv
-  set h : ℂ → ℂ := fun z ↦ ((‖v.eval z‖ ^ (p - 2) : ℝ) : ℂ) * v.eval z with hh
-  have hhc : Continuous h :=
-    (Complex.continuous_ofReal.comp (v.continuous.norm.rpow_const
-      fun _ ↦ Or.inr (by linarith))).mul v.continuous
+  set h : ℂ → ℂ := fun z ↦ ((‖v.eval z‖ ^ (p - 2) : ℝ) : ℂ) * v.eval z
+  have hhc : Continuous h := (continuous_norm_rpow_sub_two_mul hp).comp v.continuous
   have hhθ : Continuous fun θ : ℝ ↦ h (Circle.exp θ) :=
     hhc.comp (continuous_subtypeVal.comp Circle.exp.continuous)
   set I := circlePow p (v.eval ·) with hI
   have hI0 : 0 ≤ I := circlePow_nonneg _ _
   have hG0 : 0 ≤ circlePow p g := circlePow_nonneg _ _
   -- the norm of `h`
-  have hnh (z : ℂ) : ‖h z‖ = ‖v.eval z‖ ^ (p - 1) := by
-    rw [hh]
-    dsimp only
-    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _),
-      show p - 1 = p - 2 + 1 by ring,
-      Real.rpow_add_one' (norm_nonneg _) (by linarith : p - 2 + 1 ≠ 0)]
+  have hnh (z : ℂ) : ‖h z‖ = ‖v.eval z‖ ^ (p - 1) := norm_norm_rpow_sub_two_mul hp _
   have hhq : circlePow q h = I := by
     refine intervalIntegral.integral_congr fun θ _ ↦ ?_
     rw [hnh, ← Real.rpow_mul (norm_nonneg _), hq, mul_div_cancel₀ _ (by linarith : p - 1 ≠ 0)]
@@ -786,13 +793,8 @@ theorem exists_circlePow_partialSum_le (hp : 1 < p) :
   have hpair : (I : ℂ) = ∫ θ in (0 : ℝ)..2 * π, v.eval (Circle.exp θ : ℂ) *
       starRingEnd ℂ (h (Circle.exp θ)) := by
     rw [hI, circlePow, ← intervalIntegral.integral_ofReal]
-    refine intervalIntegral.integral_congr fun θ _ ↦ ?_
-    rw [hh]
-    rw [map_mul, Complex.conj_ofReal, mul_left_comm, Complex.mul_conj',
-      ← Complex.ofReal_pow, ← Complex.ofReal_mul, ← Real.rpow_add_natCast' (norm_nonneg _)
-        (by push_cast; linarith)]
-    congr 2
-    push_cast; ring
+    exact intervalIntegral.integral_congr fun θ _ ↦
+      (mul_conj_norm_rpow_sub_two_mul hp _).symm
   have main : I ≤ circlePow p g ^ (1 / p) * (C * I) ^ (1 / q) := by
     have h1 : I ≤ ∫ θ in (0 : ℝ)..2 * π,
         ‖g (Circle.exp θ)‖ * ‖(partialSum n h).eval (Circle.exp θ : ℂ)‖ := by
