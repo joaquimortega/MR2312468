@@ -5,6 +5,8 @@
 set -uo pipefail
 exec 9>/tmp/MR2312468-lean-build.lock
 flock 9
+# The machine is shared: wait until 9 GB of memory are available.
+until [ $(awk '/MemAvailable/{print int($2/1048576)}' /proc/meminfo) -ge 9 ]; do sleep 20; done
 if [ "${1:-}" = "--file" ]; then set -- env lean "$2"; else set -- build "$@"; fi
 # If .lake/packages is a symlink to a shared directory, mount it read-only, so that a build can never
 # write there (lake would otherwise store the output of dependencies compiled for the first time).

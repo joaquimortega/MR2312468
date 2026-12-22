@@ -1,0 +1,37 @@
+{
+  "challenge_module": "MZChallenge",
+  "solution_module": "MZSolution",
+  "theorem_names": [
+    "MZ.isMZ_rootsFamily_of_le",
+    "MZ.example2",
+    "MZ.proposition3",
+    "MZ.theorem4",
+    "MZ.theorem4_sup",
+    "MZ.theorem5",
+    "MZ.theorem5_sup",
+    "MZ.lemma6_monotoneOn",
+    "MZ.lemma6_logConvex",
+    "MZ.lemma7",
+    "MZ.lemma7_sup",
+    "MZ.corollary8",
+    "MZ.theorem9",
+    "MZ.lemma12",
+    "MZ.theorem11",
+    "MZ.lemma14",
+    "MZ.theorem13_sufficiency",
+    "MZ.theorem13_necessity",
+    "MZ.theorem15",
+    "MZ.isMZ_rootsFamily",
+    "MZ.theorem19",
+    "MZ.corollary20",
+    "MZ.corollary20_rescale",
+    "MZ.theorem13_printed_false",
+    "MZ.theorem19_printed_false",
+    "MZ.corollary20_printed_false"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

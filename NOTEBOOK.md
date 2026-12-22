@@ -43,5 +43,34 @@ Kinds: **E** error in a statement or in a proof; **G** gap; **C** clarification;
 
 The entries were checked by an independent audit of the paper (`reviews/rv0_paper_audit.md`), which also found the second example of N-11 and N-26 to N-30; N-31 and N-32 were found when the corrected text was written.
 
+## How the formalized proofs compare with those of the paper
+The rule is to follow the argument of the paper, and to complete the proofs down to the axioms, with the quoted results. **No result of the literature is a hypothesis.** The differences:
+
+| Result | Proof in the paper | Proof in Lean | Reason |
+|---|---|---|---|
+| (1), classical inequalities | quoted | exact quadrature at the roots of unity, duality, M. Riesz's theorem (also proved: a subharmonic function of `F`, duality for `p>2`) | quoted result, completed |
+| Example 2 | `p_n=1+…+z^n`, classical inequality | the same polynomial; the lower bound of its norm comes from the value at the missing point | the reduction by rotations is not needed |
+| Proposition 3 | Weierstrass | the same | – |
+| Theorem 4 | quoted | Mahler's inequality, averages over `q-wz^n` | quoted result, completed, for all `p>0` |
+| Theorem 5 | a bounded projection `L¹→H¹` as a limit of the interpolation operators `Q_n` | **different**: the average of `Q_n` over the rotations is the partial sum of the Fourier series | the limit has a gap (N-06, N-29) |
+| Lemma 6 | quoted | the submean property of `\|f\|^p` in the variable `log z` | quoted result, completed |
+| Lemma 7 | log-convexity, comparison with `R→∞` | **different** for `r>1`: monotonicity for the reflected polynomial | simplification (N-07); the argument of the paper is right |
+| Corollary 8 | Lemma 7 | the same, and Lemma 6 for the small radii | N-08 |
+| Theorem 9, (6)⟹(7) | submean property in discs, Corollary 8 | the same | – |
+| Theorem 9, (7)⟹(6) | the test polynomial `q_m`, by contradiction | the same idea with the square of the polynomial, directly | the proof fails for `p=1` (N-09) |
+| Lemma 12 | intermediate points, Theorem 9 for `q'`, Bernstein | the same; `p=∞` is added | N-10, N-14 |
+| Theorem 11 | selection of points in small intervals, Lemma 12, (6) | the same, with a maximal separated subset | simplification of the selection (N-10) |
+| Theorem 13, sufficiency, `p=∞` | Beurling's theorem on sampling for the sequences `Λ(n)`, quoted | the normal families argument is applied to the polynomials, and Jensen's formula to the limit function | the uniformity of the constant is a gap (N-17); in this way Beurling's theorem is not needed |
+| Theorem 13, sufficiency, `p<∞` | multiplication by `a_n(\bar wz)`; functions `g_j` by duality; `p=1`, and interpolation of operators | the same multiplication; **no duality and no interpolation** | the interpolation has a gap (N-16) |
+| Lemma 14 | multiplication by a localized polynomial, Hölder, duality | the same multiplication, without duality | N-16 |
+| Theorem 13, necessity | Lemma 14 and Ramanathan–Steger, with the trace of `P_IP_S` | the same comparison with the reproducing kernels at the roots of unity and the dual frame; the trace is replaced by a comparison of dimensions with vectors orthogonal to the dual frame | N-19, N-21; the comparison was already formalized (MR2277823) |
+| Theorem 15 | Theorem 19, Corollary 20, Theorem 13 | the same | – |
+| Theorem 19 | "with the same arguments as in [1]" | a direct proof | N-11, N-24; the statement is corrected |
+| Corollary 20 | from Theorem 19 | the same | N-13 |
+
 ## Not formalized
-Section 3: Theorem 21 (quoted from Seip's book) and the comments on Toeplitz operators. The remarks of the introduction on tomography.
+Section 3. It is not used in the rest of the paper.
+* **Theorem 21** (K. Seip, *Interpolation and sampling in spaces of analytic functions*, 2004) is quoted there, and nothing is deduced from it. It is left out, and it is not a hypothesis of any statement, because its proof is very heavy with the present libraries. The implication that gives the inner function `J` needs Nehari's theorem (a left invertible Toeplitz operator with unimodular symbol has its symbol at distance less than `1` from `H^∞`) and the inner–outer factorization in the disc; the kernel of the restriction to `Γ` needs infinite Blaschke products; and the equivalence of the norms needs the interpolation theorem of Carleson and of Shapiro and Shields in `H²`. None of them is in Mathlib or in Tau Ceti (December 2026), which have the Hardy space of the circle and the elementary theory of Toeplitz operators. The weight `ω_I` is not specified in the paper, and "Carleson sequence" must mean here an interpolating sequence.
+* The comments on `K²_I`, on the Toeplitz operators `T_n` and on the Widom–Devinatz theorem.
+
+The remarks of the introduction on tomography are not formalized either.
