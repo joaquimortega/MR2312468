@@ -38,13 +38,8 @@ theorem TriangularFamily.IsSeparated.isMZ_iff (hZ : Z.IsSeparated) (hp : 1 ≤ p
 
 /-- From `L^p` to `L^s`, losing a little in the degree. -/
 theorem RevIneq.exists_of_lt (hZ : Z.IsSeparated) (hp : 1 ≤ p) (hs : 1 ≤ s) {κ κ' C : ℝ}
-    (hC : 0 < C) (hκ' : 0 < κ') (hκ : κ' < κ) (h : RevIneq Z p κ C) :
+    (hC : 0 < C) (hκ : κ' < κ) (h : RevIneq Z p κ C) :
     ∃ C', 0 < C' ∧ RevIneq Z s κ' C' := by sorry
-
-/-- The family `𝒵'(n) = 𝒵([n t])`. -/
-def TriangularFamily.rescale (Z : TriangularFamily) (t : ℝ) : TriangularFamily where
-  m n := Z.m ⌊n * t⌋₊
-  pt n := Z.pt ⌊n * t⌋₊
 
 /-- **Lemma 14**, for all exponents: if `𝒵` is a separated Marcinkiewicz-Zygmund family for `L^p`,
 then `𝒵'(n) = 𝒵([n(1 + δ)])` is one for `L^s`, `1 ≤ s ≤ ∞` (in the paper, `s = 2`). -/

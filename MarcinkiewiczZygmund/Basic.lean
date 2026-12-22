@@ -88,6 +88,22 @@ theorem TriangularFamily.IsSeparated.exists_card_le (hZ : Z.IsSeparated) :
 theorem TriangularFamily.IsSeparated.exists_arcCount_le (hZ : Z.IsSeparated) :
     ∃ A : ℝ, 0 < A ∧ ∀ n : ℕ, 1 ≤ n → ∀ x : ℝ, (Z.arcCount n x (1 / n) : ℝ) ≤ A := by sorry
 
+/-! ## Three facts used in several modules -/
+
+/-- The mean of `z ^ k` over the circle. -/
+theorem integral_circleExp_zpow (k : ℤ) :
+    ∫ θ in (0 : ℝ)..2 * π, (Circle.exp θ : ℂ) ^ k = if k = 0 then 2 * π else 0 := by sorry
+
+/-- Weierstrass' theorem for trigonometric polynomials. -/
+theorem exists_isTrigPoly_norm_sub_le {g : ℂ → ℂ} (hg : ContinuousOn g (sphere 0 1)) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ (N : ℕ) (u : Circle → ℂ), IsTrigPoly N u ∧ ∀ z : Circle, ‖g z - u z‖ ≤ ε := by sorry
+
+/-- At most `n` points are zeros of a nonzero polynomial of degree at most `n`. -/
+theorem exists_ne_zero_natDegree_le_of_card_le {M n : ℕ} (z : Fin (M + 1) → Circle)
+    (h : M + 1 ≤ n) :
+    ∃ q : ℂ[X], q ≠ 0 ∧ q.natDegree ≤ n ∧ ∀ j, q.eval (z j : ℂ) = 0 := by sorry
+
 /-! ## One generation -/
 
 /-- At least `n + 1` different points control the polynomials of degree at most `n`. -/
@@ -104,7 +120,7 @@ theorem IsMZ.injective_of_m_eq {p : ℝ≥0∞} (hp : 1 ≤ p) (h : IsMZ p Z) {n
     Function.Injective (Z.pt n) := by sorry
 
 /-- The normalization of the discrete norm by `1 / (m_n + 1)` is equivalent to the printed one. -/
-theorem isMZ_iff_isMZPrinted (hp : 0 < p) (hm : ∀ n, 1 ≤ n → 1 ≤ Z.m n) :
+theorem isMZ_iff_isMZPrinted (hp : 0 < p) :
     IsMZ (ENNReal.ofReal p) Z ↔ IsMZPrinted p Z := by sorry
 
 /-! ## The auxiliary polynomial -/

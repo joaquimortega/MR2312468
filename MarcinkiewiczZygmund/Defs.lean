@@ -108,6 +108,11 @@ def rootsFamily (M : ℕ → ℕ) : TriangularFamily where
 
 /-! ## Trigonometric polynomials -/
 
+/-- The family `𝒵'(n) = 𝒵([n t])`. -/
+def TriangularFamily.rescale (Z : TriangularFamily) (t : ℝ) : TriangularFamily where
+  m n := Z.m ⌊n * t⌋₊
+  pt n := Z.pt ⌊n * t⌋₊
+
 /-- `u` is a trigonometric (harmonic) polynomial of degree at most `n`: on the unit circle,
 `u(z) = ∑_{|k| ≤ n} c_k z^k`. -/
 def IsTrigPoly (n : ℕ) (u : Circle → ℂ) : Prop :=

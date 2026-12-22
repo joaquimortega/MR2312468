@@ -8,6 +8,7 @@ public import MarcinkiewiczZygmund.Compactness
 public import MarcinkiewiczZygmund.Defs
 public import MarcinkiewiczZygmund.Density
 public import MarcinkiewiczZygmund.Hardy
+public import MarcinkiewiczZygmund.HilbertLemmas
 public import MarcinkiewiczZygmund.JensenUniqueness
 public import MarcinkiewiczZygmund.Localization
 public import MarcinkiewiczZygmund.Main

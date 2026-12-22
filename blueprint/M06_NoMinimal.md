@@ -11,7 +11,7 @@ Proof: `Q[u_θ](e^{-iθ}z)=∑_kc_ke^{ikθ}Q[ζ^k](e^{-iθ}z)`. For `0≤k≤n`,
 Test function: `g(z)=∑_{1≤|k|≤n}z^k/k`, `g(e^{iθ})=2i∑_{k=1}^n sin(kθ)/k`, `|g| ≤ G:=2(1+2π)`.
 
 ## `theorem5_sup`
-`|Q[g_θ](w)| ≤ C max_j|g(e^{iθ}z_{n,j})| ≤ CG`. By the averaging lemma at `z=1`: `H_n=∑_{k=1}^n1/k ≤ CG` for all `n`. Contradiction (`Real.log_add_one_le_harmonic`).
+`|Q[g_θ](w)| ≤ C max_j|g(e^{iθ}z_{n,j})| ≤ CG`. By the averaging lemma at `z=1`: `H_n=∑_{k=1}^n1/k ≤ CG` for all `n`. Contradiction (`log_add_one_le_harmonic`).
 
 ## `theorem5`
 Let `K(z)=∑_{|k|≤n}(1-|k|/(n+1))z^k = |∑_{k=0}^nz^k|²/(n+1) ≥ 0` (Fejér kernel), `∫₀^{2π}K=2π`. By the second inequality for `p=1`,

@@ -44,11 +44,12 @@ theorem theorem13_necessity (hZ : Z.IsSeparated) (hp : 1 ≤ p) (h : IsMZ p Z) :
 theorem theorem15 (hZ : Z.IsSeparated) :
     IsMZ ∞ Z ↔ (∀ n, n ≤ Z.m n) ∧ ENNReal.ofReal (1 / (2 * π)) < Z.lowerDensity := by sorry
 
-/-- **Theorem 19**, corrected (N-11): a separated family with `m_n ≥ n` is a Marcinkiewicz-Zygmund
-family for `p = ∞` if and only if all its weak limits are uniqueness sets for the Bernstein
-class. -/
-theorem theorem19 (hZ : Z.IsSeparated) (hm : ∀ n, n ≤ Z.m n) :
-    IsMZ ∞ Z ↔ ∀ Λ, Z.IsWeakLimit Λ → IsUniquenessSet {f | MemBernstein f} Λ := by sorry
+/-- **Theorem 19**, corrected (N-11): a separated family is a Marcinkiewicz-Zygmund family for
+`p = ∞` if and only if `m_n ≥ n` for all `n` and all its weak limits are uniqueness sets for the
+Bernstein class. -/
+theorem theorem19 (hZ : Z.IsSeparated) :
+    IsMZ ∞ Z ↔ (∀ n, n ≤ Z.m n) ∧
+      ∀ Λ, Z.IsWeakLimit Λ → IsUniquenessSet {f | MemBernstein f} Λ := by sorry
 
 /-- **Corollary 20.** If `𝒵` is a Marcinkiewicz-Zygmund family for `p = ∞`, there is `ε > 0` such
 that the inequality holds for the polynomials of degree at most `(1 + ε) n`. -/
@@ -59,7 +60,7 @@ theorem corollary20 (h : IsMZ ∞ Z) :
 /-- **Corollary 20** in the printed form, for `n` large: `𝒵'(n) = 𝒵([n(1 - ε)])` satisfies the
 Marcinkiewicz-Zygmund inequality for `p = ∞`. -/
 theorem corollary20_rescale (h : IsMZ ∞ Z) :
-    ∃ ε C : ℝ, 0 < ε ∧ 0 < C ∧ ∀ᶠ n : ℕ in atTop, ∀ q : ℂ[X], q.natDegree ≤ n →
+    ∃ ε C : ℝ, 0 < ε ∧ ε < 1 ∧ 0 < C ∧ ∀ᶠ n : ℕ in atTop, ∀ q : ℂ[X], q.natDegree ≤ n →
       ∀ z : Circle, ‖q.eval (z : ℂ)‖ ≤
         C * ⨆ j, ‖q.eval ((Z.rescale (1 - ε)).pt n j : ℂ)‖ := by sorry
 
@@ -73,8 +74,8 @@ theorem isMZ_rootsFamily {M : ℕ → ℕ} {ε C : ℝ} (hε : 0 < ε)
 /-- The sufficiency in Theorems 13 and 15 is false as printed, without the hypothesis `m_n ≥ n`: the
 density does not see a finite number of generations (N-02). -/
 theorem theorem13_printed_false :
-    ∃ Z : TriangularFamily, Z.IsSeparated ∧ ENNReal.ofReal (1 / (2 * π)) < Z.lowerDensity ∧
-      ∀ p : ℝ≥0∞, 1 ≤ p → ¬ IsMZ p Z := by sorry
+    ∃ Z : TriangularFamily, Z.IsSeparated ∧ (∀ n, 1 ≤ Z.m n) ∧
+      ENNReal.ofReal (1 / (2 * π)) < Z.lowerDensity ∧ ∀ p : ℝ≥0∞, 1 ≤ p → ¬ IsMZ p Z := by sorry
 
 /-- Theorem 19 is false as printed, with the space `ℱ` of Definition 18 (N-11). -/
 theorem theorem19_printed_false :
@@ -83,7 +84,12 @@ theorem theorem19_printed_false :
 
 /-- Corollary 20 is false as printed, for small `n` (N-13). -/
 theorem corollary20_printed_false :
-    ∃ Z : TriangularFamily, IsMZ ∞ Z ∧
-      ∀ ε : ℝ, 0 < ε → ε < 1 → ¬ IsMZ ∞ (Z.rescale (1 - ε)) := by sorry
+    ∃ Z : TriangularFamily, IsMZ ∞ Z ∧ ∀ ε : ℝ, 0 < ε → ¬ IsMZ ∞ (Z.rescale (1 - ε)) := by
+  refine ⟨rootsFamily fun n ↦ 2 * n, isMZ_rootsFamily (ε := 1) (C := 2) one_pos
+    (fun n ↦ by push_cast; norm_num) (fun n _ ↦ by push_cast; norm_num) le_top, fun ε hε h ↦ ?_⟩
+  have := h.le_m le_top 1
+  have h0 : ⌊((1 : ℕ) : ℝ) * (1 - ε)⌋₊ = 0 := Nat.floor_eq_zero.2 (by push_cast; linarith)
+  simp only [TriangularFamily.rescale, rootsFamily, h0] at this
+  omega
 
 end MZ

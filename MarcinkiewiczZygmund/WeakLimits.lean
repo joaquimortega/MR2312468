@@ -30,7 +30,7 @@ theorem weaklyConverges_iff :
 
 /-- The weak limit of `δ`-separated sets is `δ`-separated. -/
 theorem WeaklyConverges.separated (h : WeaklyConverges S Λ)
-    (hS : ∀ k, ∀ x ∈ S k, ∀ y ∈ S k, x ≠ y → δ ≤ |x - y|) :
+    (hS : ∀ᶠ k in atTop, ∀ x ∈ S k, ∀ y ∈ S k, x ≠ y → δ ≤ |x - y|) :
     ∀ x ∈ Λ, ∀ y ∈ Λ, x ≠ y → δ ≤ |x - y| := by sorry
 
 /-- Every sequence of sets of real numbers has a weakly convergent subsequence. -/

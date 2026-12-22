@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import MarcinkiewiczZygmund.Basic
+public import TauCeti.Analysis.SpecialFunctions.Integrals.PosLog
 
 /-!
 # Bernstein's inequality in `L^p`, `0 < p ≤ ∞` (M02)

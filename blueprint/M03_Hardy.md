@@ -23,5 +23,5 @@ Let `q* = ∑ \bar c_jX^{n-j}` where `q=∑c_jX^j` (`Polynomial.reflect n` and c
 `lemma7_sup`: the same with the maximum principle: `sup_𝕋|q(r·)| ≤ sup_𝕋|q|` for `r≤1` (`Complex.norm_le_of_forall_mem_frontier_norm_le`), and the reflection. Suprema over the compact `Circle` of continuous functions (`BddAbove` by compactness).
 
 ## 6. `corollary8`
-Polar coordinates: `∫_{C_n}|q|^p dm = ∫_{1-1/n}^{1+1/n} r I(r)dr` (`Integrable.integral_eq_integral_circleMap` or `integral_comp_polarCoord_symm_Icc`; the spheres are null). Upper bound: for `r ≤ 1+1/n`, `I(r) ≤ e^pI(1)` (monotone below `1`, Lemma 7 above), `r ≤ 2`, length `2/n`: `n∫ ≤ 4e^pI(1)`. Lower: on `[1,1+1/n]`, `rI(r) ≥ I(1)`: `n∫ ≥ I(1)`. `C=4e^p`.
+Polar coordinates: `∫_{C_n}|q|^p dm = ∫_{1-1/n}^{1+1/n} r I(r)dr` (`TauCeti.integral_annulus_eq_integral_circleMap` for the closed annulus, a.e. equal; from `-π..π` to `0..2π` by periodicity). Upper bound: for `r ≤ 1+1/n`, `I(r) ≤ e^pI(1)` (monotone below `1`, Lemma 7 above), `r ≤ 2`, length `2/n`: `n∫ ≤ 4e^pI(1)`. Lower: on `[1,1+1/n]`, `rI(r) ≥ I(1)`: `n∫ ≥ I(1)`. `C=4e^p`.
 For `n=1` the annulus is `0<|z|<2`, and Lemma 7 is not needed for the small radii.
