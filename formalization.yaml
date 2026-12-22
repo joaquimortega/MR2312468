@@ -1,0 +1,296 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "Marcinkiewicz–Zygmund inequalities (Ortega-Cerdà, Saludes 2007)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of J. Ortega-Cerdà, J. Saludes, "Marcinkiewicz–Zygmund
+    inequalities", J. Approx. Theory 145 (2007), 237–252 (MR2312468).
+
+    Proved here: all the results of Sections 1 and 2, that is, the classical Marcinkiewicz–Zygmund
+    inequalities for 1 < p < ∞, Example 2, Proposition 3, Theorems 4, 5, 9, 11, 13, 15 and 19, Lemmas 6,
+    7, 12 and 14, and Corollaries 8 and 20. Theorems 13, 15 and 19 and Corollary 20 are proved in a
+    corrected form, and counterexamples to the printed forms are given. The results that the paper quotes
+    (M. Riesz, Bernstein–Zygmund–Arestov, Hardy) are proved too: there is no literature hypothesis.
+
+    Not proved here: Section 3, that is, Theorem 21 (Seip, quoted in the paper, and not used in it) and the
+    comments on Toeplitz operators. The proof of Theorem 21 is very heavy with the present libraries: it
+    needs Nehari's theorem, the inner–outer factorization in the disc, infinite Blaschke products and the
+    interpolation theorem in H². None was found in Mathlib or Tau Ceti
+    (search by keyword). It is not a hypothesis of any statement.
+
+    Techniques. Bernstein's inequality in L^p, p > 0: Mahler's inequality M(q') ≤ n M(q) for the Mahler
+    measure, averaged over the perturbations q - w z^n. Hardy's convexity theorem: the submean property of
+    |f|^p. M. Riesz's theorem: a subharmonic function of F with nonnegative Laplacian, and duality.
+    Theorem 5: the average over the rotations of the interpolation operators is the partial sum of the
+    Fourier series. Theorem 13: Jensen's formula and normal families give the inequality for p = ∞ for
+    degrees up to (1+ε)n; the multiplication by a localized polynomial gives all the other exponents,
+    without duality or interpolation of operators; the necessity is a comparison of dimensions with the
+    reproducing kernels at the roots of unity (Ramanathan–Steger). Theorems 15 and 19: the inequality
+    passes to weak limits by periodization of functions of the Bernstein class, and the functions
+    f(z) ∑ ±1/(z-λ) show that the weak limits are uniqueness sets.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records 33
+    corrections, gaps, clarifications and simplifications; a corrected version of the paper is
+    fixed/marcinkiewicz_zygmund_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "Marcinkiewicz–Zygmund inequalities"
+    authors: ["Joaquim Ortega-Cerdà", "Jordi Saludes"]
+    id: "doi:10.1016/j.jat.2006.09.001"
+    type: "article"
+    location: "Sections 1 and 2"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md, mainly the missing
+      condition m_n ≥ n in Theorems 13, 15 and 19 (N-02), the space of functions in Theorem 19 (N-11), the
+      definition of W(Z) (N-12) and Corollary 20 (N-13).
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: >-
+      Lake dependency (commit b1f62893): Jensen's formula, Montel's theorem, subharmonic functions, polar
+      coordinates, a Phragmén–Lindelöf theorem, Liouville's theorem with growth.
+  - id: "https://github.com/joaquimortega/MR2277823"
+    relationship: "builds-on"
+    note: >-
+      Two files vendored (commit 0331df1a, see VENDORED.md): zeros of functions of exponential type by
+      Jensen's formula, and a comparison of dimensions in Hilbert spaces.
+
+classification:
+  arxiv: ["math.CA", "math.CV"]
+  msc2020: ["42A05", "30D15", "30E05", "41A17"]
+
+status:
+  scope: >-
+    Proved: all the results of Sections 1 and 2 (Theorems 13, 15, 19 and Corollary 20 in a corrected form).
+    Not proved: Section 3 (Theorem 21, quoted from the literature, and the comments on Toeplitz
+    operators). About 8400 lines in MarcinkiewiczZygmund/ (18 files); no sorry, axiom or native_decide;
+    no linter warning with the Mathlib standard set; 26 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "MZ.isMZ_rootsFamily_of_le"
+      file: "MarcinkiewiczZygmund/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.example2"
+      file: "MarcinkiewiczZygmund/Classical.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.proposition3"
+      file: "MarcinkiewiczZygmund/Approximation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem4"
+      file: "MarcinkiewiczZygmund/Bernstein.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem4_sup"
+      file: "MarcinkiewiczZygmund/Bernstein.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem5"
+      file: "MarcinkiewiczZygmund/NoMinimal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem5_sup"
+      file: "MarcinkiewiczZygmund/NoMinimal.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma6_monotoneOn"
+      file: "MarcinkiewiczZygmund/Hardy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma6_logConvex"
+      file: "MarcinkiewiczZygmund/Hardy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma7"
+      file: "MarcinkiewiczZygmund/Hardy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma7_sup"
+      file: "MarcinkiewiczZygmund/Hardy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.corollary8"
+      file: "MarcinkiewiczZygmund/Hardy.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem9"
+      file: "MarcinkiewiczZygmund/PlancherelPolya.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma12"
+      file: "MarcinkiewiczZygmund/Perturbation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem11"
+      file: "MarcinkiewiczZygmund/Perturbation.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.lemma14"
+      file: "MarcinkiewiczZygmund/Localization.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem13_sufficiency"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem13_necessity"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem15"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.isMZ_rootsFamily"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem19"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.corollary20"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.corollary20_rescale"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem13_printed_false"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.theorem19_printed_false"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "MZ.corollary20_printed_false"
+      file: "MarcinkiewiczZygmund/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, a proof document per module, merging,
+        the corrected paper. Two independent referee agents for the scaffold (rv1, rv2) and one for the
+        audit of the paper (rv0). Each agent worked in its own git worktree with a memory-capped build
+        wrapper; a script checked at every merge that no frozen statement changed.
+      cost:
+        wall_time: "about 2.5 hours, including a pause of about 1 hour (usage limit)"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers: proofs of the reviewed scaffold from the module documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Generations are indexed families, with repetitions allowed (N-31). The discrete norms are divided by
+    m_n + 1 instead of m_n, to include m_0 = 0; the two definitions are equivalent (isMZ_iff_isMZPrinted,
+    N-01). The density takes values in [0,∞]. Theorems 13 and 15 have the condition m_n ≥ n (N-02).
+    Theorem 19 is for the whole Bernstein class instead of the space ℱ of Definition 18, for which it is
+    false (N-11), and W(Z) is defined with subsequences (N-12). Corollary 20 is for p = ∞, with degrees up to
+    (1+ε)n, or for large n (N-13). Lemma 14 is proved for all the exponents. The proofs follow the
+    paper, except for results that it only quotes (Theorem 4, Lemma 6), for gaps (Theorem 5, Theorem 13 with
+    p < ∞, Theorem 19) and for a simplification in Lemma 7; NOTEBOOK.md has a table.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv0–rv2)"
+  notes: >-
+    The definitions, all statements and the proof documents were reviewed before implementation, with
+    Lean tests and numerics; the paper was audited separately. The main statements are checked by lake
+    comparator against the self-contained MZChallenge.lean.
+
+alignment:
+  namespace: "MZ"
+  note: "Definitions: MarcinkiewiczZygmund/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
