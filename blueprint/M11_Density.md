@@ -11,3 +11,7 @@ So `|⟨k_w,g⟩|² ≤ π²·2n²(r^{-2}+(rε₀)⁻¹)·C/(2π(n+1))` and `|�
 **Count.** `J`: the `l∈Fin(d+1)` such that `w_l` has an argument `t` in the closed interval `[x+r/n,x+L-r/n]`, for `L ≤ 2π`. `#J ≥ (d+1)(L-2r/n)/(2π)-1`. (The integers `l'` in an interval of length `λ=(d+1)(L-2r/n)/2π ≤ d+1` are at least `λ-1`, and different modulo `d+1`; careful with `λ=d+1`, a closed interval could contain two congruent ends: use a half-open interval.) So `#S ≥ (1-ε²)((d+1)(L-2r/n)/(2π)-1)`; `#S=arcCount n x L`.
 **Density.** `L=R/n`, `n ≥ R/2π`, `d+1≥κn`: `arcCount n x (R/n) ≥ (1-ε²)(κ(R-2r)/(2π)-1)` for all `x`. Divide by `R`, `liminf_n` (constant bound), `liminf_{R→∞}`: `≥ (1-ε²)κ/(2π)`; `ε→0`.
 In `ℝ≥0∞`: `TriangularFamily.ofReal_le_lowerDensity` (already proved in the file; M15 uses it also).
+
+## Implementation notes
+* The proof follows the text above. The helper lemmas are private: `coeffPoly`, `kernelVec`, `circlePow_two_coeffPoly`, `orthonormal_lattice`, `exists_dualFrame`, `sum_inv_sq_le`, `norm_sq_eval_le_of_orthogonal`, `exists_lattice_finset`, `le_arcCount_of_revIneq`.
+* From `Localization.lean` only the definition `RevIneq` is used.
