@@ -37,8 +37,11 @@ Kinds: **E** error in a statement or in a proof; **G** gap; **C** clarification;
 * **N-28** (C, p. 247, Remark after Theorem 13). `[n(1+ε)]=n` if `n<1/ε`, and the roots of unity of order `n` are not enough for degree `n`. One needs also `[n(1+ε)]≥n+1`. The last sentence is about the roots of order `n+1`.
 * **N-29** (G, p. 241, `p=∞` in Theorem 5). "The same proof" gives an operator with values in `H^∞`, where the polynomials are not dense. The averaging of N-06 covers `p=1` and `p=∞`.
 * **N-30** (T). p. 237: `ω_{n,j}` and `w_{n,j}` are the same points. p. 247: `b_n` is not defined if `εn<8`. Reference [14]: "A 1 weights" should be "`A_∞` weights".
+* **N-31** (C, p. 237 and Theorem 9). The points of a generation must be counted with multiplicity: if all the points of `𝒵(n)` are `1` and `𝒵(n)` is read as a set, (6) holds and (7) fails. Lemma 12 and Theorem 11 also use families with repeated points. In Lean the generations are indexed families.
+* **N-32** (C, p. 248). "Assume that `𝒵` is a `L²` M–Z family": it must be separated, since (16) is used.
+* **N-33** (T). p. 240: `n‖p‖_1 ≃ 1` gives `‖p'‖_1 ≲ 1`, not `≃`. p. 249: `|w_j-z_s| ≥ r/n` is for the arc; for the chord it is `≳ r/n`. The constants of Lemma 7 do not depend on `r`, and the `ε` of Lemma 12 depends on `p`.
 
-The entries were checked by an independent audit of the paper (`reviews/rv0_paper_audit.md`), which also found the second example of N-11 and N-26 to N-30.
+The entries were checked by an independent audit of the paper (`reviews/rv0_paper_audit.md`), which also found the second example of N-11 and N-26 to N-30; N-31 and N-32 were found when the corrected text was written.
 
 ## Not formalized
 Section 3: Theorem 21 (quoted from Seip's book) and the comments on Toeplitz operators. The remarks of the introduction on tomography.
