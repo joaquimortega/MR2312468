@@ -1,0 +1,38 @@
+Resolving dependencies
+Building MZChallenge
+⚠ [18399/18401] Replayed MZChallenge
+warning: MZChallenge.lean:180:8: declaration uses `sorry`
+warning: MZChallenge.lean:190:8: declaration uses `sorry`
+warning: MZChallenge.lean:205:8: declaration uses `sorry`
+warning: MZChallenge.lean:219:8: declaration uses `sorry`
+warning: MZChallenge.lean:228:8: declaration uses `sorry`
+warning: MZChallenge.lean:240:8: declaration uses `sorry`
+warning: MZChallenge.lean:248:8: declaration uses `sorry`
+warning: MZChallenge.lean:258:8: declaration uses `sorry`
+warning: MZChallenge.lean:268:8: declaration uses `sorry`
+warning: MZChallenge.lean:280:8: declaration uses `sorry`
+warning: MZChallenge.lean:291:8: declaration uses `sorry`
+warning: MZChallenge.lean:304:8: declaration uses `sorry`
+warning: MZChallenge.lean:318:8: declaration uses `sorry`
+warning: MZChallenge.lean:330:8: declaration uses `sorry`
+warning: MZChallenge.lean:342:8: declaration uses `sorry`
+warning: MZChallenge.lean:352:8: declaration uses `sorry`
+warning: MZChallenge.lean:365:8: declaration uses `sorry`
+warning: MZChallenge.lean:375:8: declaration uses `sorry`
+warning: MZChallenge.lean:385:8: declaration uses `sorry`
+warning: MZChallenge.lean:396:8: declaration uses `sorry`
+warning: MZChallenge.lean:410:8: declaration uses `sorry`
+warning: MZChallenge.lean:421:8: declaration uses `sorry`
+warning: MZChallenge.lean:432:8: declaration uses `sorry`
+warning: MZChallenge.lean:446:8: declaration uses `sorry`
+warning: MZChallenge.lean:456:8: declaration uses `sorry`
+warning: MZChallenge.lean:466:8: declaration uses `sorry`
+Build completed successfully (18401 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MZ.isMZ_rootsFamily_of_le, MZ.example2, MZ.proposition3, MZ.theorem4, MZ.theorem4_sup, MZ.theorem5, MZ.theorem5_sup, MZ.lemma6_monotoneOn, MZ.lemma6_logConvex, MZ.lemma7, MZ.lemma7_sup, MZ.corollary8, MZ.theorem9, MZ.lemma12, MZ.theorem11, MZ.lemma14, MZ.theorem13_sufficiency, MZ.theorem13_necessity, MZ.theorem15, MZ.isMZ_rootsFamily, MZ.theorem19, MZ.corollary20, MZ.corollary20_rescale, MZ.theorem13_printed_false, MZ.theorem19_printed_false, MZ.corollary20_printed_false, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MZChallenge
+Building MZSolution
+Build completed successfully (20144 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, MZ.isMZ_rootsFamily_of_le, MZ.example2, MZ.proposition3, MZ.theorem4, MZ.theorem4_sup, MZ.theorem5, MZ.theorem5_sup, MZ.lemma6_monotoneOn, MZ.lemma6_logConvex, MZ.lemma7, MZ.lemma7_sup, MZ.corollary8, MZ.theorem9, MZ.lemma12, MZ.theorem11, MZ.lemma14, MZ.theorem13_sufficiency, MZ.theorem13_necessity, MZ.theorem15, MZ.isMZ_rootsFamily, MZ.theorem19, MZ.corollary20, MZ.corollary20_rescale, MZ.theorem13_printed_false, MZ.theorem19_printed_false, MZ.corollary20_printed_false, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MZSolution
+Running Lean default kernel on solution
+Lean default kernel accepts the solution
+Your solution is okay!
+exit 0
